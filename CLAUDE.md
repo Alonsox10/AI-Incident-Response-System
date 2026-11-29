@@ -89,6 +89,7 @@ Variables de entorno en `.env` (plantilla completa y comentada en `.env.example`
 - Requeridas: `OPENAI_API_KEY`, `POSTGRES_URL`, `SESSION_SECRET`.
 - `SESSION_SECRET` firma la cookie de conversación. Si falta, en desarrollo se genera uno efímero y el arranque avisa; con `APP_ENTORNO=produccion` el arranque **falla**, porque sin un valor fijo y compartido cada reinicio invalida las cookies y cada réplica firma distinto. `APP_ENTORNO=produccion` activa además el flag `Secure` de la cookie.
 - Resiliencia (opcionales): `LLM_TIMEOUT`/`LLM_MAX_RETRIES`, `EMBEDDINGS_TIMEOUT`/`EMBEDDINGS_MAX_RETRIES` (30 s y 3 por defecto) y `GRAFO_PRESUPUESTO_SEGUNDOS` (120), que es el tope del workflow completo.
+- Costo (opcional): `HISTORIAL_MAX_MENSAJES` (6), los mensajes de conversación que se arrastran como contexto entre turnos. Subirlo mejora la memoria del agente y sube el costo de cada turno en proporción directa; el tráfico de herramientas no cuenta, se descarta del estado en cuanto la respuesta está sintetizada.
 - Límites y CORS (opcionales): `RATE_LIMIT_INCIDENTES` (30/minute), `RATE_LIMIT_INGESTA` (5/minute), `RATE_LIMIT_GENERAL` (120/minute) y `CORS_ORIGENES` (vacío por defecto; nunca `*`, que con credenciales no es válido).
 - Seguridad (opcionales): `AUTH_HABILITADA` (**`false` por defecto** fuera de producción — ver el aviso de arriba antes de cambiarla), `APP_ENTORNO` (`desarrollo`) y `MAX_PDF_MB` (20).
 - Observabilidad (opcionales): `LOG_JSON` (default `true`), `LOG_LEVEL`, `LLM_COSTO_ENTRADA_POR_1M` y `LLM_COSTO_SALIDA_POR_1M` (ambas 0 por defecto).
@@ -168,7 +169,7 @@ pytest tests/unit/test_classifier.py::test_nombre_del_test   # un solo test
 pytest tests/integration                  # solo integración
 ```
 
-**102 tests al cerrar la Fase 2** (80 unitarios + 22 de integración), en ~2 s. Si tarda
+**161 tests tras la Fase 3** (fueron 102 al cerrar la Fase 2), en ~2,5 s. Si tarda
 mucho más que eso, algo está saliendo a la red — ver la hermeticidad más abajo.
 
 **La suite es hermética y debe seguir siéndolo.** `tests/conftest.py` hace dos cosas, en este orden exacto, antes de cualquier import de LangChain/OpenAI:
@@ -210,6 +211,7 @@ Dos evaluaciones más pesadas, que se corren cuando el cambio las toca — ver `
 
 ```bash
 python evaluation/run_flow_eval.py               # FLUJO: en proceso, solo requiere Postgres + seed
+python evaluation/run_faq_thresholds.py          # UMBRALES: margen a 0.85 y 0.75; embeddings + tabla faqs
 python evaluation/run_eval.py                    # CONTENIDO: requiere el servidor corriendo (uvicorn)
 python evaluation/run_eval.py --skip-judge       # solo métricas duras, sin costo de LLM-judge
 ```
@@ -217,7 +219,9 @@ python evaluation/run_eval.py --skip-judge       # solo métricas duras, sin cos
 - `run_eval.py` mide **contenido**: precisión de category/priority contra `eval_dataset.json` y calidad de las recomendaciones vía LLM-judge (`gpt-4o`, distinto al del agente para evitar autoevaluación sesgada).
 - `run_flow_eval.py` mide **flujo**: envuelve el pre-chequeo del orquestador, la búsqueda de FAQs y las funciones de RAG para observar qué agente atendió, qué tools se invocaron y qué rama tomó FAQ. Una respuesta puede ser correcta y aun así haber recorrido mal el grafo (costando 3× y registrando un incidente falso); por eso hacen falta las dos.
 
-Correr ambas antes/después de cambiar un prompt, un umbral o el modelo. Al agregar una capacidad nueva, agregarle casos al dataset correspondiente: si no, la línea base queda ciega justo donde el sistema creció.
+- `run_faq_thresholds.py` (Fase 3) mide **margen**, no resultado: a qué distancia de 0.85 y 0.75 cae cada tipo de consulta. Un síntoma activo a 0.849 pasa todos los checks de flujo y está a un milésimo de que el pre-chequeo lo secuestre. Correrlo **antes y después de editar `docs/knowledge/faqs.md`**, que es el cambio capaz de desalinear los umbrales sin que nada falle. Línea base y hallazgos abiertos en `evaluation/README.md`: el margen de seguridad medido es **+0.043**, más chico de lo que sugiere la banda 0.47–0.75 citada más arriba.
+
+Correr las tres antes/después de cambiar un prompt, un umbral o el modelo. Al agregar una capacidad nueva, agregarle casos al dataset correspondiente: si no, la línea base queda ciega justo donde el sistema creció.
 
 ## Arquitectura
 
@@ -298,8 +302,8 @@ Lo mismo vale para las tools: las ejecuta el `ToolNode`, así que las cuatro son
 - **El esquema no se aplica en runtime**: lo hace `scripts/migrate.py`, que registra cada
   `.sql` en `schema_migrations`. Corren en **orden alfabético**, así que cada migración
   debe bastarse sola — por eso `faq_schema.sql` repite su `CREATE EXTENSION vector`. Hoy
-  son tres: `auth_schema.sql` (la tabla `tenants`, primera por orden alfabético),
-  `faq_schema.sql` y `vector_schema.sql`. `queris.sql` es un archivo de apuntes y el
+  son cuatro: `auth_schema.sql` (la tabla `tenants`, primera por orden alfabético),
+  `faq_schema.sql`, `incidents_schema.sql` y `vector_schema.sql`. `queris.sql` es un archivo de apuntes y el
   script lo excluye explícitamente.
 
 > Si `get_pool()` falla, el pool **no** queda registrado. psycopg cierra el pool cuando
