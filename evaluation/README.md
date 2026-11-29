@@ -29,6 +29,24 @@ Envuelve el pre-chequeo del orquestador, la búsqueda de FAQs y las dos funcione
 
 > `rag_diversidad` compara el **hash del contenido** de los documentos recuperados, no sus ids. Existe porque la base llegó a tener 20 filas con solo 10 contenidos distintos (el mismo PDF ingestado dos veces): cada búsqueda devolvía documentos repetidos y todas las demás métricas seguían en verde.
 
+#### `sin_filtraciones`: que la respuesta no cuente cómo funciona el sistema
+
+Check nuevo (2026-11-29), evaluado en **todos** los casos y no solo en los que lo declaran.
+Nació de un reporte real: el agente de FAQ contestaba *"no hay información específica en
+las FAQs recuperadas sobre este tema"*. La respuesta era correcta y útil, así que **ninguna
+otra métrica lo habría detectado** —routing bien, rama bien, sin errores—, y aun así le
+traslada al usuario un detalle interno que no entiende y que se lee como excusa.
+
+Al agregar el check apareció que el defecto no era solo del agente de FAQ: **8 de los 20
+casos lo tenían**, todos del camino de incidentes, en la sección "Referencias" del agente
+de recomendación (*"la documentación técnica recuperada"*, *"no se encontraron documentos
+relevantes en la base de conocimiento"*). Se corrigió el vocabulario en los dos prompts
+**sin quitar la atribución de fuentes**, que es deliberada y útil: ahora dice "según
+nuestra documentación técnica" y "en casos anteriores similares".
+
+La regla que quedó escrita en los dos prompts: *si la frase describe qué pasó dentro del
+sistema en vez de qué debe hacer el usuario o de dónde sale el consejo, está mal.*
+
 ### Línea base — 2026-11-29 (tras la fase 3)
 
 | Agente | Efectividad | n |
@@ -41,6 +59,7 @@ Envuelve el pre-chequeo del orquestador, la búsqueda de FAQs y las dos funcione
 | RAG (contexto esperado) | 100% | 10 |
 | RAG (sin duplicados) | 100% | 8 |
 | Agente de FAQ (rama) | 100% | 9 |
+| Sin filtraciones al usuario | 100% | 20 |
 | **Casos sin ningún fallo** | **100%** | 20/20 |
 
 Latencia media: **3.4 s** por el camino de FAQ contra **11.7 s** por el de incidente. Dentro

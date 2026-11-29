@@ -62,17 +62,23 @@ async def faq_agent(state: IncidentState):
         with open("prompt/faq_agent.md", "r", encoding="utf-8") as f:
             prompt = f.read()
 
+        # Las etiquetas del contexto evitan a propósito las palabras "FAQ" y
+        # "recuperado". El modelo repite el vocabulario que recibe: con el encabezado
+        # anterior ("FAQs recuperadas") las respuestas salían diciendo "la información
+        # recuperada no aborda tu pregunta", que le cuenta al usuario cómo funciona el
+        # sistema por dentro en vez de responderle. Medido: 5 de 6 preguntas lo
+        # filtraban. El prompt ya lo prohíbe; esto quita el estímulo que lo provocaba.
         candidatos = "\n\n---\n\n".join(
-            f"[FAQ {i} — similitud {r['similarity']:.0%} | categoría: {r['category']}]\n"
-            f"Pregunta: {r['question']}\n"
-            f"Respuesta: {r['answer']}"
+            f"[Procedimiento {i} — coincidencia {r['similarity']:.0%} | área: {r['category']}]\n"
+            f"Consulta documentada: {r['question']}\n"
+            f"Procedimiento: {r['answer']}"
             for i, r in enumerate(results, 1)
         )
 
         context = f"""Pregunta del usuario:
 {user_input}
 
-FAQs recuperadas:
+Procedimientos documentados disponibles:
 
 {candidatos}
 """

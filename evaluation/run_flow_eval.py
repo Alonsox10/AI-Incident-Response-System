@@ -19,6 +19,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -43,6 +44,22 @@ from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 BASE_DIR = Path(__file__).parent
 DEFAULT_DATASET = BASE_DIR / "flow_dataset.json"
 DEFAULT_OUT_DIR = BASE_DIR / "results"
+
+
+# ─── Filtraciones del mecanismo interno ───────────────────────────────────────
+#
+# La respuesta que ve el usuario no debe contarle cómo funciona el sistema por dentro.
+# El caso que motivó este check: el agente de FAQ contestaba "no hay información
+# específica en las FAQs recuperadas sobre este tema", que le traslada un problema
+# interno y se lee como excusa. Se arregló en el prompt y en las etiquetas del contexto,
+# pero es una regresión silenciosa —la respuesta sigue siendo correcta y útil— así que
+# necesita un check propio: ninguna otra métrica lo habría detectado.
+FILTRACIONES = re.compile(
+    r"\bFAQs?\b|preguntas frecuentes|recuperad[oa]s?|fragmentos?"
+    r"|candidatos?|similitud|seg[uú]n el contexto|base de conocimiento"
+    r"|contexto (proporcionado|recuperado|disponible|entregado)",
+    re.IGNORECASE,
+)
 
 
 # ─── Instrumentación ──────────────────────────────────────────────────────────
@@ -233,6 +250,12 @@ def evaluar(case: dict, obs: dict) -> dict:
         # Un reporte sin síntoma accionable no debe registrar incidente ni consultar el RAG
         checks["sin_tools"] = obs["tools_llamadas"] == []
 
+    # Se evalúa en todos los casos, siempre: no depende de que el caso lo declare.
+    filtradas = sorted(set(m.group(0).lower() for m in FILTRACIONES.finditer(obs["respuesta"])))
+    checks["sin_filtraciones"] = not filtradas
+    if filtradas:
+        obs["filtraciones"] = filtradas
+
     if case.get("expected_registro") is not None:
         registro_ok = (obs["registro"] or {}).get("status") == "success"
         checks["registro"] = registro_ok == case["expected_registro"]
@@ -315,6 +338,7 @@ async def main():
         ("Clasificador (reporte vago)", "paso_final"),
         ("Clasificador (no registra)", "sin_tools"),
         ("Recomendación (tools)", "tools"),
+        ("Sin filtraciones al usuario", "sin_filtraciones"),
         ("Registro del incidente", "registro"),
         ("Ficha completa", "registro_completo"),
         ("RAG (contexto esperado)", "rag"),

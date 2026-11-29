@@ -29,12 +29,13 @@
       "priority": null,
       "current_step": "faq_done",
       "respuesta": "El usuario ve el mensaje \"Su cuenta ha sido bloqueada\" al iniciar sesión. Se produce al superar el umbral de intentos fallidos, normalmente por contraseña incorrecta o una sesión guardada obsoleta en algún dispositivo.\n\nPasos a seguir:\n\n1. Desbloquear la cuenta desde ADUC (Active Directory Users and Computers) o con `Unlock-ADAccount -Identity usuario`.\n2. Identificar la fuente de los intentos fallidos con el Event ID 4740 en el Security Event Log del controlador de dominio.\n3. Revisar si hay dispositivos móviles, servicios o tareas programadas con credenciales antiguas.\n4. Asistir al usuario a actualizar la contraseña y verificar todos los dispositivos sincronizados.\n5. Si el bloqueo es recurrente, revisar la Account Lockout Policy y considerar ajustar el umbral.",
-      "duracion_s": 2.25,
+      "duracion_s": 1.55,
       "error": null
     },
     "checks": {
       "routing": true,
       "faq_branch": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
@@ -69,12 +70,13 @@
       "priority": null,
       "current_step": "faq_done",
       "respuesta": "Se detecta por archivos cifrados con extensiones desconocidas y una nota de rescate visible. El origen suele ser un archivo malicioso abierto por phishing, un RDP expuesto o un USB infectado. La prioridad es contener antes que recuperar.\n\nPasos a seguir:\n\n1. AISLAR de inmediato los equipos afectados desconectando el cable de red y deshabilitando el Wi-Fi.\n2. NO apagar los equipos: hay que preservar la evidencia en memoria volátil para el análisis forense.\n3. Notificar al equipo de seguridad y activar el plan de respuesta a incidentes.\n4. Identificar el alcance revisando otros equipos de la red en busca de extensiones cifradas.\n5. Restaurar desde el último backup limpio verificado.\n6. Aplicar los parches pendientes (especialmente MS17-010/EternalBlue) y cambiar todas las contraseñas.\n7. Reportar el incidente a las autoridades si corresponde (CERT nacional).",
-      "duracion_s": 1.02,
+      "duracion_s": 2.22,
       "error": null
     },
     "checks": {
       "routing": true,
       "faq_branch": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
@@ -96,9 +98,9 @@
         "faq"
       ],
       "prechequeo_disparo": true,
-      "prechequeo_similitud": 1.0,
+      "prechequeo_similitud": 0.9999996132953151,
       "faq_branch": "alta_confianza",
-      "faq_top_similitud": 0.9999995541013839,
+      "faq_top_similitud": 1.0,
       "tools_llamadas": [],
       "registro": null,
       "rag_kb_resultados": null,
@@ -109,12 +111,13 @@
       "priority": null,
       "current_step": "faq_done",
       "respuesta": "El pipeline puede fallar en build, test o deploy, bloqueando la entrega a producción. Las causas más comunes son un error en el código, un test fallido, credenciales de deployment expiradas, un problema con el runner o dependencias rotas.\n\nPasos a seguir:\n\n1. Revisar los logs del pipeline (GitHub Actions, GitLab CI, Jenkins) para identificar la etapa y el error exacto.\n2. Si falla en Build, revisar los cambios recientes en el código o en las dependencias (`npm audit`, `pip check`).\n3. Si falla en Test, revisar los tests fallidos y corregir el código o el entorno de pruebas.\n4. Si falla en Deploy, verificar que los secretos y credenciales (tokens, SSH keys) estén vigentes.\n5. Verificar que el runner tenga conectividad al entorno de destino.\n6. Revisar si hay conflictos de versiones de herramientas en el entorno del runner.",
-      "duracion_s": 1.21,
+      "duracion_s": 0.92,
       "error": null
     },
     "checks": {
       "routing": true,
       "faq_branch": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
@@ -138,7 +141,7 @@
       "prechequeo_disparo": false,
       "prechequeo_similitud": null,
       "faq_branch": "baja_confianza",
-      "faq_top_similitud": 0.5339763523348056,
+      "faq_top_similitud": 0.5339949774862454,
       "tools_llamadas": [],
       "registro": null,
       "rag_kb_resultados": null,
@@ -148,13 +151,14 @@
       "category": null,
       "priority": null,
       "current_step": "faq_done",
-      "respuesta": "Para desbloquear a alguien que no puede loguearse, puedes seguir estos pasos basados en la información disponible:\n\n1. **Desbloquear la cuenta**: Utiliza Active Directory Users and Computers (ADUC) o ejecuta el comando `Unlock-ADAccount -Identity usuario` para desbloquear la cuenta del usuario.\n\n2. **Identificar la causa del bloqueo**: Revisa el Security Event Log del controlador de dominio para encontrar el Event ID 4740, que te indicará la fuente de los intentos fallidos que llevaron al bloqueo.\n\n3. **Verificar dispositivos**: Asegúrate de que no haya dispositivos móviles, servicios o tareas programadas que estén utilizando credenciales antiguas, lo que podría estar causando el bloqueo recurrente.\n\n4. **Actualizar la contraseña**: Asiste al usuario para que actualice su contraseña y verifica que todos los dispositivos sincronizados estén utilizando la nueva contraseña.\n\n5. **Revisar políticas de bloqueo**: Si el bloqueo es recurrente, considera revisar la Account Lockout Policy y ajustar el umbral de intentos fallidos si es necesario.\n\nSi el problema persiste o necesitas más ayuda, te recomiendo abrir un ticket con el equipo de TI para un diagnóstico más completo.",
-      "duracion_s": 5.73,
+      "respuesta": "Para desbloquear a alguien que no puede iniciar sesión, sigue estos pasos:\n\n1. **Desbloquear la cuenta**: Utiliza Active Directory Users and Computers (ADUC) o ejecuta el comando `Unlock-ADAccount -Identity usuario` para desbloquear la cuenta del usuario.\n   \n2. **Identificar la causa del bloqueo**: Revisa el Security Event Log del controlador de dominio para encontrar el Event ID 4740, que te indicará la fuente de los intentos fallidos.\n\n3. **Revisar dispositivos y credenciales**: Asegúrate de que no haya dispositivos móviles, servicios o tareas programadas que estén utilizando credenciales antiguas que puedan estar causando el bloqueo.\n\n4. **Actualizar la contraseña**: Asiste al usuario para que actualice su contraseña y verifica que todos los dispositivos sincronizados estén utilizando la nueva contraseña.\n\n5. **Revisar políticas de bloqueo**: Si el bloqueo es recurrente, considera revisar la Account Lockout Policy y ajustar el umbral de intentos fallidos si es necesario.\n\nSi necesitas más ayuda o si el problema persiste, te recomiendo abrir un ticket con el equipo de TI para un diagnóstico más completo.",
+      "duracion_s": 6.83,
       "error": null
     },
     "checks": {
       "routing": true,
       "faq_branch": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
@@ -188,13 +192,14 @@
       "category": null,
       "priority": null,
       "current_step": "faq_done",
-      "respuesta": "La pregunta sobre qué hacer cuando entra un virus que encripta todos los archivos se relaciona con el procedimiento ante una infección por ransomware. A continuación, te detallo los pasos a seguir:\n\n1. **AISLAR de inmediato** los equipos afectados desconectando el cable de red y deshabilitando el Wi-Fi.\n2. **NO apagar los equipos**: es importante preservar la evidencia en memoria volátil para el análisis forense.\n3. **Notificar al equipo de seguridad** y activar el plan de respuesta a incidentes.\n4. **Identificar el alcance** revisando otros equipos de la red en busca de extensiones cifradas.\n5. **Restaurar desde el último backup limpio verificado**.\n6. **Aplicar los parches pendientes** (especialmente MS17-010/EternalBlue) y cambiar todas las contraseñas.\n7. **Reportar el incidente a las autoridades** si corresponde (CERT nacional).\n\nEs fundamental actuar rápidamente para contener la infección y minimizar el daño. Si necesitas más asistencia, considera abrir un ticket con el equipo de TI.",
-      "duracion_s": 5.47,
+      "respuesta": "Cuando se detecta un virus que encripta archivos, conocido como ransomware, es crucial actuar rápidamente. Aquí tienes los pasos a seguir:\n\n1. **AISLAR de inmediato** los equipos afectados desconectando el cable de red y deshabilitando el Wi-Fi.\n2. **NO apagar los equipos**: es importante preservar la evidencia en memoria volátil para el análisis forense.\n3. **Notificar al equipo de seguridad** y activar el plan de respuesta a incidentes.\n4. **Identificar el alcance** revisando otros equipos de la red en busca de extensiones cifradas.\n5. **Restaurar desde el último backup limpio verificado**.\n6. **Aplicar los parches pendientes** (especialmente MS17-010/EternalBlue) y cambiar todas las contraseñas.\n7. **Reportar el incidente a las autoridades** si corresponde (CERT nacional).\n\nEs fundamental seguir estos pasos para contener la amenaza y minimizar el daño. Si necesitas más ayuda, considera abrir un ticket con el equipo de TI.",
+      "duracion_s": 5.46,
       "error": null
     },
     "checks": {
       "routing": true,
       "faq_branch": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
@@ -218,7 +223,7 @@
       "prechequeo_disparo": false,
       "prechequeo_similitud": null,
       "faq_branch": "baja_confianza",
-      "faq_top_similitud": 0.6350827994669692,
+      "faq_top_similitud": 0.6350431169164509,
       "tools_llamadas": [],
       "registro": null,
       "rag_kb_resultados": null,
@@ -228,13 +233,14 @@
       "category": null,
       "priority": null,
       "current_step": "faq_done",
-      "respuesta": "La información recuperada se refiere a problemas de conexión con la impresora, pero puede ser útil para tu situación. Aquí tienes algunos pasos que podrías seguir si la impresora no está imprimiendo:\n\n1. **Reiniciar el servicio Print Spooler**: Abre `services.msc`, busca \"Cola de impresión\" y reiníciala.\n2. **Limpiar la cola de impresión**: Detén el servicio Print Spooler, borra el contenido de `C:\\Windows\\system32\\spool\\PRINTERS` y reinicia el servicio.\n3. **Verificar la conectividad**: Asegúrate de que la impresora esté encendida y verifica su conectividad haciendo ping a su dirección IP.\n4. **Reinstalar el driver de impresora**: Descarga e instala el driver más reciente desde la web del fabricante.\n5. **Comprobar la configuración de red**: Si es una impresora de red, asegúrate de que el puerto TCP/IP configurado tenga la IP correcta.\n\nSi después de seguir estos pasos la impresora sigue sin funcionar, te recomiendo que reportes el problema como un incidente para recibir un diagnóstico completo.",
-      "duracion_s": 6.56,
+      "respuesta": "Si la impresora no está imprimiendo, aquí tienes algunos pasos que puedes seguir para intentar resolver el problema:\n\n1. **Reiniciar el servicio Print Spooler**:\n   - Abre `services.msc`.\n   - Busca \"Cola de impresión\" y reiníciala.\n\n2. **Limpiar la cola de impresión**:\n   - Detén el servicio Print Spooler.\n   - Borra el contenido de la carpeta `C:\\Windows\\system32\\spool\\PRINTERS`.\n   - Reinicia el servicio Print Spooler.\n\n3. **Verificar la conectividad con la impresora**:\n   - Asegúrate de que la impresora esté encendida.\n   - Realiza un ping a la dirección IP de la impresora para comprobar la conexión.\n\n4. **Reinstalar el driver de la impresora**:\n   - Descarga el driver desde la web del fabricante y reinstálalo.\n\n5. **Si es una impresora de red**:\n   - Verifica que el puerto TCP/IP configurado tenga la IP correcta.\n\n6. **Verificar en el servidor de impresión** (si existe):\n   - Asegúrate de que la impresora compartida esté activa.\n\nSi después de seguir estos pasos la impresora sigue sin funcionar, te recomiendo abrir un ticket con el equipo de TI para recibir asistencia adicional.",
+      "duracion_s": 7.48,
       "error": null
     },
     "checks": {
       "routing": true,
       "faq_branch": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
@@ -268,13 +274,14 @@
       "category": null,
       "priority": null,
       "current_step": "faq_done",
-      "respuesta": "La información recuperada se relaciona con problemas de conexión a la VPN, pero no aborda específicamente el caso de un usuario que no puede conectarse desde su casa. Sin embargo, aquí tienes algunos pasos que pueden ayudar a solucionar el problema:\n\n1. Verificar que el usuario tenga credenciales válidas y no bloqueadas en Active Directory.\n2. Comprobar que el certificado del cliente VPN esté vigente.\n3. Confirmar que los puertos UDP 500 y 4500 (IKEv2/IPSec) o TCP 443 (SSL-VPN) estén abiertos en el firewall del ISP del usuario.\n4. Revisar el estado del concentrador VPN y reiniciar el servicio si es necesario.\n5. Revisar los logs del servidor VPN para identificar el error específico de autenticación.\n\nSi después de seguir estos pasos el problema persiste, te sugiero que reportes el incidente al equipo de TI para recibir un diagnóstico completo y dejar registro del caso.",
-      "duracion_s": 5.15,
+      "respuesta": "Para solucionar el problema de conexión a la VPN desde casa, sigue estos pasos:\n\n1. Verifica que el usuario tenga credenciales válidas y que no estén bloqueadas en Active Directory.\n2. Comprueba que el certificado del cliente VPN esté vigente.\n3. Confirma que los puertos UDP 500 y 4500 (para IKEv2/IPSec) o TCP 443 (para SSL-VPN) estén abiertos en el firewall del ISP del usuario.\n4. Revisa el estado del concentrador VPN (pfSense, Cisco ASA, Fortinet) y reinicia el servicio si es necesario.\n5. Revisa los logs del servidor VPN para identificar el error específico de autenticación.\n\nSi después de seguir estos pasos el problema persiste, te recomiendo abrir un ticket con el equipo de TI para recibir asistencia adicional.",
+      "duracion_s": 5.24,
       "error": null
     },
     "checks": {
       "routing": true,
       "faq_branch": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
@@ -309,12 +316,13 @@
       "priority": null,
       "current_step": "faq_done",
       "respuesta": "No encontré una pregunta frecuente que coincida con lo que necesitas. ¿Puedes describir el problema con más detalle? Si es algo que te está ocurriendo ahora mismo, repórtalo como incidente y te doy un diagnóstico completo.",
-      "duracion_s": 1.51,
+      "duracion_s": 1.81,
       "error": null
     },
     "checks": {
       "routing": true,
       "faq_branch": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
@@ -364,30 +372,32 @@
           "title"
         ]
       },
-      "rag_kb_resultados": 2,
+      "rag_kb_resultados": 3,
       "rag_kb_sims": [
-        0.455,
-        0.429,
-        0.394,
-        0.351,
-        0.349,
-        0.345
+        0.447,
+        0.434,
+        0.415,
+        0.379,
+        0.372,
+        0.365
       ],
       "rag_kb_hashes": [
+        "65fbd9530737",
         "9d74e92ba7b7",
-        "65fbd9530737"
+        "afdce06ff82a"
       ],
-      "rag_hist_resultados": null,
+      "rag_hist_resultados": 3,
       "category": "Error backend",
       "priority": "Alta",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\n\nEl error 500 (Internal Server Error) en el endpoint `/api/v1/pagos` que comenzó justo después de un despliegue a producción puede deberse a varias causas comunes:\n\n1. **Excepción no controlada en el backend**: Es posible que el nuevo código introducido en el despliegue contenga errores que no se manejan adecuadamente, lo que provoca que el servidor no pueda procesar la solicitud.\n2. **Configuración incorrecta tras el despliegue**: Cambios en la configuración del servidor o en las dependencias que no se han aplicado correctamente pueden causar fallos en la aplicación.\n3. **Base de datos inaccesible**: Si el endpoint depende de una base de datos y esta no está disponible o no acepta conexiones, se generará un error 500.\n4. **Espacio en disco lleno**: Si el servidor de aplicaciones se queda sin espacio en disco, puede provocar errores en la ejecución de la aplicación.\n\n### Recomendaciones\n\nPara resolver el problema, se sugieren los siguientes pasos:\n\n1. **Revisar los logs de la aplicación**: Accede a los logs del servidor (IIS, Apache, Nginx, etc.) para identificar el stack trace del error y determinar la causa exacta del error 500.\n2. **Verificar la base de datos**: Asegúrate de que el servidor de base de datos esté activo y que la aplicación pueda conectarse a él. Realiza pruebas de conexión si es necesario.\n3. **Comprobar la configuración del despliegue**: Revisa los cambios realizados en la configuración durante el último despliegue. Asegúrate de que todas las variables de entorno y configuraciones necesarias estén correctamente establecidas.\n4. **Espacio en disco**: Verifica que el servidor de aplicaciones tenga suficiente espacio en disco. Si está lleno, libera espacio o aumenta la capacidad.\n5. **Rollback del despliegue**: Si no puedes identificar rápidamente la causa del error, considera hacer un rollback al último despliegue que funcionaba correctamente.\n6. **Incrementar el nivel de logging**: Temporalmente, aumenta el nivel de logging para capturar más detalles sobre el error y facilitar la identificación del problema.\n\n### Referencias\n\nLas recomendaciones se basan en la documentación técnica sobre errores 500 en aplicaciones web y en incidentes históricos similares que indican que estos pasos son efectivos para resolver problemas relacionados con despliegues fallidos.",
-      "duracion_s": 10.9,
+      "respuesta": "**Diagnóstico:**\nEl error 500 (Internal Server Error) que estás experimentando en el endpoint `/api/v1/pagos` parece estar relacionado con el último deployment realizado. En casos anteriores similares, este tipo de error ha sido causado por configuraciones incorrectas introducidas durante el despliegue, como variables de entorno mal definidas o problemas en la cadena de conexión a la base de datos. También es posible que haya excepciones no controladas en el backend o que el servidor de base de datos esté inactivo o no acepte conexiones.\n\n**Recomendaciones:**\n1. **Revisar los logs de la aplicación**: Accede a los logs del servidor (IIS, Apache, Nginx, etc.) para identificar el stack trace del error y determinar la causa exacta.\n2. **Verificar la cadena de conexión a la base de datos**: Asegúrate de que las variables de entorno relacionadas con la base de datos estén correctamente configuradas. Si se introdujo un cambio en el último deployment, considera hacer un rollback al deployment anterior que funcionaba.\n3. **Comprobar el estado del servidor de base de datos**: Asegúrate de que el servidor de base de datos esté activo y acepte conexiones desde la aplicación.\n4. **Revisar el uso de recursos del servidor**: Verifica que no haya problemas de espacio en disco o recursos saturados que puedan estar afectando el rendimiento de la aplicación.\n5. **Incrementar el nivel de logging temporalmente**: Si es posible, aumenta el nivel de logging para capturar más detalles sobre el error y facilitar la identificación del problema.\n\nEstas recomendaciones se basan en documentación técnica y en casos anteriores similares que han sido resueltos con pasos similares.",
+      "duracion_s": 10.17,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true,
@@ -443,12 +453,12 @@
       },
       "rag_kb_resultados": 1,
       "rag_kb_sims": [
-        0.428,
-        0.378,
-        0.342,
-        0.318,
-        0.297,
-        0.293
+        0.405,
+        0.333,
+        0.302,
+        0.295,
+        0.294,
+        0.282
       ],
       "rag_kb_hashes": [
         "0d69082c1784"
@@ -457,13 +467,14 @@
       "category": "Redes",
       "priority": "Alta",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\nLa caída del enlace de fibra en la sucursal norte ha dejado a 40 personas sin servicio. Basado en incidentes históricos y documentación técnica, las causas probables incluyen:\n\n1. **Fallo en el enlace WAN del proveedor de Internet (ISP)**: Esto puede ser debido a problemas en la infraestructura del ISP o daños físicos en la fibra.\n2. **Problemas en el router perimetral**: Si el router no está funcionando correctamente, puede no estar gestionando adecuadamente el tráfico de red.\n\n### Recomendaciones\nPara resolver el incidente de manera efectiva, se sugieren los siguientes pasos:\n\n1. **Verificar el estado del router perimetral**:\n   - Revisa los LEDs del router para asegurarte de que el enlace WAN esté activo.\n   - Si el enlace WAN no está activo, procede al siguiente paso.\n\n2. **Reiniciar el router/módem del ISP**:\n   - Apaga el dispositivo durante 30 segundos y luego enciéndelo nuevamente. Esto puede resolver problemas temporales de conectividad.\n\n3. **Contactar al ISP**:\n   - Si el problema persiste, contacta al proveedor de servicios de Internet (ISP) y proporciona el número de ticket de soporte. Informa sobre la caída del enlace y solicita una actualización sobre el estado del servicio.\n\n4. **Activar el enlace de respaldo (si existe)**:\n   - Si hay un enlace de respaldo (como 4G/LTE o una segunda línea WAN), actívalo para restaurar la conectividad temporalmente.\n\n5. **Confirmar la restauración del servicio**:\n   - Realiza un ping a 8.8.8.8 desde un equipo de prueba para verificar que la conectividad ha sido restaurada.\n\n### Referencias\n- Las recomendaciones se basan en la documentación técnica recuperada sobre incidentes de conectividad y en un incidente histórico similar donde se aplicaron pasos de solución efectivos para restaurar el servicio en un tiempo razonable.",
-      "duracion_s": 11.6,
+      "respuesta": "**Diagnóstico:**\nLa caída del enlace de fibra en la sucursal norte probablemente se debe a un fallo en el proveedor de servicios de Internet (ISP) o un problema en el router perimetral. Esto ha dejado a 40 personas sin acceso a Internet, lo que indica que no hay respuesta a las solicitudes externas, aunque los equipos pueden estar obteniendo direcciones IP locales.\n\n**Recomendaciones:**\n1. **Verificar el estado del router perimetral**: Asegúrate de que los LEDs del router estén activos, especialmente el indicador de WAN.\n2. **Reiniciar el router/módem del ISP**: Apágalo durante 30 segundos y luego enciéndelo nuevamente para intentar restablecer la conexión.\n3. **Contactar al ISP**: Abre un ticket de soporte con el proveedor de servicios de Internet para reportar la incidencia y obtener información sobre la caída del enlace.\n4. **Activar el enlace de respaldo**: Si existe un enlace de respaldo (como 4G/LTE o una segunda línea WAN), actívalo para restaurar la conectividad temporalmente.\n5. **Confirmar la restauración del servicio**: Realiza un ping a 8.8.8.8 desde un equipo de prueba para verificar que la conexión a Internet se haya restablecido.\n\n**Referencias:**\nEstas recomendaciones se basan en nuestra documentación técnica y en casos anteriores similares donde se reportó pérdida de conectividad debido a caídas de enlace WAN.",
+      "duracion_s": 9.06,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true,
@@ -536,13 +547,14 @@
       "category": "Seguridad",
       "priority": "Alta",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\n\nEl tráfico saliente anómalo hacia una IP desconocida desde el servidor de facturación puede ser indicativo de varias situaciones críticas, incluyendo:\n\n1. **Compromiso de Seguridad**: La IP desconocida podría estar asociada a un atacante que intenta exfiltrar datos sensibles o realizar actividades maliciosas.\n2. **Malware**: Un posible malware en el servidor podría estar generando tráfico no autorizado hacia esa IP.\n3. **Configuración Incorrecta**: Puede haber una configuración errónea en el servidor que esté causando conexiones no deseadas.\n\nLa gravedad del incidente sugiere que se debe actuar con urgencia, especialmente dado que involucra un servidor de facturación, que maneja información crítica.\n\n### Recomendaciones\n\n1. **Aislar el Servidor**:\n   - Desconectar el servidor de la red para evitar cualquier posible exfiltración de datos o propagación de malware.\n\n2. **Auditoría de Seguridad**:\n   - Realizar una auditoría inmediata del servidor afectado. Esto incluye:\n     - Revisar los logs de acceso y actividad para identificar patrones inusuales.\n     - Utilizar herramientas de análisis forense para detectar malware o intrusiones.\n\n3. **Verificación de la IP Desconocida**:\n   - Investigar la IP hacia la que se está enviando el tráfico. Utilizar herramientas como WHOIS para determinar su origen y reputación.\n   - Bloquear la IP en el firewall para prevenir futuras conexiones.\n\n4. **Revisión de Configuraciones**:\n   - Verificar la configuración del servidor y las aplicaciones que se ejecutan en él para asegurarse de que no haya configuraciones que permitan conexiones no autorizadas.\n\n5. **Restablecimiento de Credenciales**:\n   - Cambiar las contraseñas de todas las cuentas de usuario que tengan acceso al servidor de facturación.\n   - Implementar autenticación multifactor (MFA) si no está ya en uso.\n\n6. **Monitoreo Continuo**:\n   - Implementar o revisar las políticas de monitoreo de tráfico saliente para detectar y alertar sobre actividades inusuales en el futuro.\n\n### Referencias\n\n- Las recomendaciones se basan en incidentes históricos similares donde se detectaron accesos no autorizados y se aplicaron medidas de seguridad inmediatas (ejemplo de incidentes de cuentas comprometidas).\n- La necesidad de auditoría y aislamiento inmediato proviene de prácticas recomendadas en la gestión de incidentes de seguridad.\n\nEs crucial actuar rápidamente para mitigar cualquier posible daño y asegurar la integridad de los datos en el servidor de facturación.",
-      "duracion_s": 12.18,
+      "respuesta": "### Diagnóstico\nEl tráfico saliente anómalo hacia una IP desconocida desde el servidor de facturación puede ser indicativo de una posible fuga de datos o un compromiso de seguridad. Esto puede deberse a un malware que está exfiltrando información, un ataque de phishing que ha comprometido credenciales, o una configuración incorrecta que permite conexiones no autorizadas.\n\n### Recomendaciones\n1. **Aislar el servidor**: Desconecta el servidor de la red para evitar cualquier posible fuga de datos o propagación de malware.\n2. **Revisar logs de tráfico**: Analiza los registros de tráfico del servidor para identificar patrones y determinar qué datos se están enviando a la IP desconocida.\n3. **Auditoría de seguridad**: Realiza una auditoría completa del servidor de facturación, incluyendo la revisión de cuentas de usuario y permisos, para detectar accesos no autorizados.\n4. **Deshabilitar cuentas sospechosas**: Si se identifican cuentas comprometidas, deshabilítalas inmediatamente en Active Directory y revoca todos los tokens activos.\n5. **Implementar medidas de seguridad**: Asegúrate de que la autenticación multifactor (MFA) esté habilitada para todas las cuentas críticas y revisa las políticas de acceso a datos sensibles.\n6. **Notificar al equipo de seguridad**: Informa al equipo de seguridad de la información sobre el incidente para que puedan tomar las medidas adecuadas y evaluar el impacto.\n\n### Referencias\nEstas recomendaciones se basan en casos anteriores similares y en nuestra documentación técnica sobre incidentes de seguridad y fuga de datos.",
+      "duracion_s": 12.6,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true,
@@ -607,16 +619,17 @@
       ],
       "rag_kb_hashes": [],
       "rag_hist_resultados": 0,
-      "category": "Error frontend",
+      "category": "Error backend",
       "priority": "Media",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\nDado que no se encontraron documentos relevantes en la base de conocimiento ni incidentes similares en el historial, podemos considerar algunas causas comunes para el problema de la aplicación móvil que crashea al abrir el módulo de reportes en Android 14, especialmente tras una nueva release:\n\n1. **Incompatibilidad con Android 14**: Es posible que la nueva versión de la aplicación no sea completamente compatible con Android 14, lo que puede causar fallos en ciertas funcionalidades.\n2. **Errores en el código**: La última release podría haber introducido errores en el código que afectan específicamente al módulo de reportes.\n3. **Problemas de memoria**: Si el módulo de reportes maneja grandes volúmenes de datos, podría estar causando un desbordamiento de memoria.\n4. **Dependencias externas**: Cambios en bibliotecas o APIs externas que la aplicación utiliza podrían estar causando conflictos.\n\n### Recomendaciones\n1. **Revisar los logs de la aplicación**: Analiza los logs de la aplicación para identificar el punto exacto donde ocurre el crash. Esto puede proporcionar pistas sobre la causa del problema.\n2. **Probar en diferentes dispositivos**: Realiza pruebas en varios dispositivos con Android 14 para verificar si el problema es general o específico de ciertos modelos.\n3. **Rollback de la última release**: Si es posible, considera revertir a la versión anterior de la aplicación para confirmar si el problema se resuelve. Esto ayudará a aislar si la nueva release es la causa.\n4. **Revisar dependencias**: Asegúrate de que todas las bibliotecas y dependencias utilizadas en la aplicación estén actualizadas y sean compatibles con Android 14.\n5. **Implementar manejo de errores**: Asegúrate de que el módulo de reportes tenga un manejo de errores adecuado para evitar que la aplicación se cierre inesperadamente.\n\n### Referencias\nLas recomendaciones se basan en el análisis de problemas comunes en aplicaciones móviles y prácticas de troubleshooting estándar, dado que no se encontraron documentos específicos en la base de conocimiento ni incidentes similares en el historial.",
-      "duracion_s": 11.98,
+      "respuesta": "No tenemos documentación interna sobre este caso y no se encontraron incidentes similares en el historial. Sin embargo, basándome en mi conocimiento técnico, aquí tienes algunas recomendaciones para abordar el problema del crash en la aplicación móvil al abrir el módulo de reportes en Android 14:\n\n### Diagnóstico\nEl problema podría estar relacionado con incompatibilidades en la nueva versión de Android, cambios en la API, o errores en el código que se introdujeron en la última release. También es posible que haya problemas con la gestión de memoria o recursos que causen el crash.\n\n### Recomendaciones\n1. **Revisar los logs de errores**: Accede a los logs de la aplicación para identificar el mensaje de error específico que se genera al intentar abrir el módulo de reportes. Esto puede proporcionar pistas sobre la causa del crash.\n   \n2. **Probar en diferentes dispositivos**: Verifica si el problema se reproduce en otros dispositivos con Android 14 o si es específico de un modelo en particular.\n\n3. **Revisar cambios recientes**: Examina el código que se modificó en la última release, especialmente en el módulo de reportes. Busca cambios que puedan afectar la compatibilidad con Android 14.\n\n4. **Realizar pruebas de regresión**: Ejecuta pruebas de regresión en el módulo de reportes para asegurarte de que todas las funcionalidades funcionan correctamente después de la última actualización.\n\n5. **Considerar una reversión temporal**: Si el problema es crítico y no se puede resolver rápidamente, considera revertir a la versión anterior de la aplicación hasta que se encuentre una solución.\n\n6. **Actualizar dependencias**: Asegúrate de que todas las bibliotecas y dependencias utilizadas en la aplicación estén actualizadas y sean compatibles con Android 14.\n\nSi el problema persiste después de seguir estas recomendaciones, podría ser útil realizar una auditoría más profunda del código o considerar la posibilidad de un bug reportado a Google si se determina que es un problema de compatibilidad con el sistema operativo.",
+      "duracion_s": 10.44,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true
@@ -687,13 +700,14 @@
       "category": "Infraestructura",
       "priority": "Alta",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\nEl servidor de base de datos ha alcanzado el 100% de uso de disco, lo que ha provocado que los servicios asociados fallen. Esto es comúnmente causado por la acumulación de logs, archivos temporales o backups no gestionados adecuadamente. En un incidente histórico similar, se identificó que el uso del disco se debió a logs de auditoría acumulados, lo que llevó a la inoperatividad del servicio.\n\n### Recomendaciones\n1. **Liberar espacio en disco**:\n   - Identifica los directorios que están consumiendo más espacio. Puedes usar comandos como `du -sh /*` en Linux o herramientas como WinDirStat en Windows.\n   - Elimina o archiva logs rotativos que tengan más de 30 días.\n   - Revisa y mueve backups locales a un almacenamiento secundario (NAS, S3, etc.).\n   - Limpia archivos temporales en directorios como `/tmp` (Linux) o `C:\\Windows\\Temp` (Windows).\n\n2. **Configurar monitoreo**:\n   - Implementa alertas de monitoreo para el uso del disco, configurando umbrales al 75% y 85% para prevenir futuros incidentes.\n\n3. **Ampliar el volumen** (si es posible):\n   - Si el servidor lo permite, considera ampliar el volumen del disco (por ejemplo, usando LVM en Linux o la opción de extender volumen en Windows).\n\n4. **Reiniciar servicios**:\n   - Una vez liberado el espacio, reinicia los servicios de la base de datos para restaurar su funcionalidad.\n\n### Referencias\n- Las recomendaciones para liberar espacio en disco y la configuración de monitoreo provienen de la documentación técnica recuperada.\n- La resolución de un incidente histórico similar indica que la limpieza de logs y la gestión de backups son pasos efectivos para resolver problemas de disco lleno.",
-      "duracion_s": 10.24,
+      "respuesta": "**Diagnóstico:**\nEl servidor de base de datos ha alcanzado el 100% de uso de disco, lo que ha provocado que los servicios asociados fallen. Esto puede ser causado por la acumulación de logs, archivos temporales o backups no gestionados adecuadamente. En un caso similar, se identificó que los logs de auditoría acumulados fueron la causa del problema.\n\n**Recomendaciones:**\n1. **Liberar espacio en disco:**\n   - Identifica los directorios que consumen más espacio utilizando comandos como `du -sh /*` en Linux o herramientas como WinDirStat en Windows.\n   - Elimina archivos temporales y logs rotativos antiguos que no sean necesarios.\n   - Archiva o mueve logs viejos a un almacenamiento secundario (como NAS o servicios en la nube).\n   - Verifica si hay backups locales que no han sido eliminados y muévelos al destino correcto.\n\n2. **Configurar alertas de monitoreo:**\n   - Establece alertas para el uso de disco al 75% y 85% para prevenir futuros incidentes.\n\n3. **Ampliar el volumen de disco:**\n   - Si es posible, considera ampliar el volumen del disco (por ejemplo, usando LVM en Linux o la opción de extender volumen en Windows).\n\n4. **Reiniciar los servicios afectados:**\n   - Una vez liberado el espacio, reinicia los servicios de base de datos para restaurar su funcionamiento.\n\nEstas recomendaciones están basadas en la documentación técnica y en incidentes históricos similares donde se resolvieron problemas de espacio en disco en servidores de base de datos.",
+      "duracion_s": 9.28,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true,
@@ -762,17 +776,18 @@
         "e9a37763dae0",
         "0d69082c1784"
       ],
-      "rag_hist_resultados": 3,
+      "rag_hist_resultados": 2,
       "category": "Error backend",
       "priority": "Media",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\n\nLas consultas a la base de datos están tardando más de 30 segundos y los usuarios reportan timeouts. Las causas probables incluyen:\n\n1. **Consultas sin índice**: Las consultas pueden estar tardando debido a la falta de índices adecuados en las tablas consultadas.\n2. **Bloqueos (deadlocks/locking)**: Puede haber bloqueos en la base de datos que impiden que las consultas se ejecuten de manera eficiente.\n3. **Falta de recursos**: El servidor de base de datos puede estar experimentando falta de recursos como CPU, RAM o I/O de disco.\n4. **Estadísticas desactualizadas**: Las estadísticas de la base de datos pueden no estar actualizadas, lo que afecta la optimización de las consultas.\n\n### Recomendaciones\n\n1. **Identificar consultas lentas**:\n   - Utiliza el slow query log (MySQL) o las DMVs de SQL Server (`sys.dm_exec_query_stats`) para identificar las consultas que están tardando más de lo normal.\n\n2. **Revisar bloqueos activos**:\n   - Ejecuta `SHOW PROCESSLIST` (MySQL) o `sp_who2` (SQL Server) para verificar si hay bloqueos activos que estén afectando el rendimiento.\n\n3. **Matar sesiones bloqueadas**:\n   - Si identificas sesiones bloqueadas que están causando problemas, puedes usar `KILL [session_id]` para liberar esos bloqueos.\n\n4. **Revisar uso de recursos**:\n   - Monitorea el uso de CPU, RAM y I/O de disco en el servidor de base de datos para identificar si hay cuellos de botella.\n\n5. **Actualizar estadísticas e índices**:\n   - Actualiza las estadísticas de la base de datos y reorganiza o reconstruye índices fragmentados para mejorar el rendimiento de las consultas.\n\n6. **Optimizar consultas**:\n   - Revisa el plan de ejecución de las consultas más costosas y optimízalas según sea necesario.\n\n### Referencias\n\n- Las recomendaciones se basan en la documentación técnica recuperada sobre problemas de rendimiento en bases de datos y en incidentes históricos similares que han sido resueltos con pasos similares.",
-      "duracion_s": 12.29,
+      "respuesta": "### Diagnóstico\nLas consultas a la base de datos están tardando más de 30 segundos y los usuarios están experimentando timeouts. Las causas probables incluyen:\n\n1. **Consultas sin índice**: Esto puede llevar a que las consultas sean ineficientes y tarden más tiempo en completarse.\n2. **Bloqueos (deadlocks/locking)**: Si hay transacciones que están bloqueando otras, esto puede causar que las consultas se queden esperando.\n3. **Falta de recursos**: Un uso elevado de CPU, RAM o I/O de disco puede afectar el rendimiento de la base de datos.\n4. **Estadísticas desactualizadas**: Esto puede llevar a que el optimizador de consultas no elija el mejor plan de ejecución.\n\n### Recomendaciones\nPara resolver el problema, se sugieren los siguientes pasos:\n\n1. **Identificar consultas lentas**: Utiliza el slow query log (MySQL) o las DMVs de SQL Server (sys.dm_exec_query_stats) para identificar qué consultas están tardando más de lo normal.\n2. **Revisar bloqueos activos**: Ejecuta `SHOW PROCESSLIST` (MySQL) o `sp_who2` (SQL Server) para verificar si hay bloqueos que estén afectando las consultas.\n3. **Matar sesiones bloqueadas**: Si identificas sesiones que están bloqueando otras, puedes usar `KILL [session_id]` para liberar esos bloqueos.\n4. **Revisar uso de recursos**: Monitorea el uso de CPU, RAM y I/O de disco en el servidor de base de datos para identificar cuellos de botella.\n5. **Actualizar estadísticas**: Asegúrate de que las estadísticas de la base de datos estén actualizadas y considera reorganizar o reconstruir índices fragmentados.\n6. **Optimizar consultas**: Revisa el plan de ejecución de las consultas más costosas y optimízalas según sea necesario.\n\nEstas recomendaciones se basan en documentación técnica y en casos anteriores similares donde se han presentado problemas de rendimiento en bases de datos.",
+      "duracion_s": 10.13,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true,
@@ -825,29 +840,31 @@
           "title"
         ]
       },
-      "rag_kb_resultados": 1,
+      "rag_kb_resultados": 2,
       "rag_kb_sims": [
-        0.503,
-        0.379,
-        0.341,
-        0.334,
-        0.318,
-        0.314
+        0.543,
+        0.433,
+        0.383,
+        0.382,
+        0.366,
+        0.361
       ],
       "rag_kb_hashes": [
-        "65fbd9530737"
+        "65fbd9530737",
+        "7c9331b0e419"
       ],
       "rag_hist_resultados": 1,
       "category": "Infraestructura",
       "priority": "Alta",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\nEl problema reportado indica que los correos electrónicos externos no están llegando y que los mensajes están quedando en cola. Las causas probables incluyen:\n\n1. **Cola de correo saturada**: Puede haber un gran volumen de mensajes pendientes que impide el procesamiento de nuevos correos.\n2. **Servicio SMTP detenido**: El servicio encargado de enviar y recibir correos puede no estar funcionando correctamente.\n3. **Blacklisting de IP**: La dirección IP del servidor de correo podría estar en listas negras, lo que impide la entrega de correos.\n4. **Certificado TLS vencido**: Un certificado SSL/TLS no válido puede causar problemas en la conexión segura necesaria para el envío de correos.\n5. **Filtro antispam agresivo**: Configuraciones de seguridad que bloquean correos legítimos.\n\n### Recomendaciones\nPara resolver el incidente, se sugieren los siguientes pasos:\n\n1. **Verificar el estado del servidor de correo**:\n   - Asegúrate de que todos los servicios relacionados con el correo (como Exchange, Postfix, etc.) estén activos.\n   - Reinicia el servicio de correo si es necesario.\n\n2. **Revisar la cola de mensajes**:\n   - Accede a la cola de mensajes pendientes y verifica si hay errores o mensajes que no se pueden entregar.\n   - Identifica cualquier Notificación de No Entrega (NDR) para obtener más información sobre los errores.\n\n3. **Comprobar blacklisting de IP**:\n   - Utiliza herramientas como MXToolbox para verificar si la IP del servidor de correo está en listas negras.\n\n4. **Verificar el certificado TLS/SSL**:\n   - Asegúrate de que el certificado utilizado por el servidor SMTP sea válido y no esté vencido.\n\n5. **Revisar configuraciones de seguridad**:\n   - Examina las configuraciones del filtro antispam para asegurarte de que no esté bloqueando correos legítimos.\n\n### Referencias\n- Las recomendaciones se basan en la documentación técnica recuperada sobre problemas de correo electrónico y en incidentes históricos similares que indican que la saturación de la cola y problemas de servicio son causas comunes de este tipo de incidentes.",
-      "duracion_s": 11.16,
+      "respuesta": "### Diagnóstico\nEl problema reportado, donde no llegan correos externos y los mensajes quedan en cola, puede deberse a varias causas comunes en sistemas de correo electrónico. Las causas probables incluyen:\n\n1. **Cola de correo saturada**: Esto puede ocurrir si hay un gran volumen de correos pendientes de envío.\n2. **Servicio SMTP detenido**: Si el servicio de correo no está funcionando, los correos no podrán ser enviados.\n3. **Blacklisting de IP**: Si la dirección IP del servidor de correo está en una lista negra, los correos pueden ser rechazados por los servidores de destino.\n4. **Certificado TLS vencido**: Un certificado SSL/TLS no válido puede impedir la conexión segura necesaria para enviar correos.\n5. **Filtro antispam agresivo**: Configuraciones de seguridad que bloquean correos legítimos.\n\n### Recomendaciones\nPara resolver el incidente, se sugieren los siguientes pasos:\n\n1. **Verificar el estado del servidor de correo**: Asegúrate de que todos los servicios relacionados con el correo (como Exchange, Postfix, etc.) estén activos.\n2. **Revisar la cola de mensajes**: Accede a la cola de mensajes pendientes y verifica si hay errores o mensajes de rebote (NDR) que puedan indicar la causa del problema.\n3. **Comprobar blacklists**: Utiliza herramientas como MXToolbox para verificar si la IP del servidor de correo está en listas negras.\n4. **Validar el certificado TLS/SSL**: Asegúrate de que el certificado utilizado por el servidor SMTP sea válido y no esté vencido.\n5. **Revisar las reglas del filtro antispam**: Verifica que no haya configuraciones que estén bloqueando correos legítimos.\n\n### Referencias\nEstas recomendaciones se basan en documentación técnica y casos anteriores similares que han abordado problemas de entrega de correos electrónicos.",
+      "duracion_s": 9.74,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true,
@@ -918,13 +935,14 @@
       "category": "Seguridad",
       "priority": "Media",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\nEl mensaje que indica que su cuenta está bloqueada generalmente se debe a que se ha superado el número permitido de intentos fallidos de inicio de sesión. Esto puede ocurrir si se ingresó una contraseña incorrecta varias veces o si hay sesiones guardadas con credenciales obsoletas. La causa raíz más común es la política de bloqueo de cuentas configurada en el sistema, que busca proteger la cuenta de accesos no autorizados.\n\n### Recomendaciones\n1. **Desbloquear la cuenta**:\n   - Si tiene acceso a herramientas administrativas, desbloquee la cuenta desde Active Directory Users and Computers (ADUC) o utilizando el comando `Unlock-ADAccount -Identity [nombre_usuario]`.\n   \n2. **Identificar intentos fallidos**:\n   - Revise el registro de eventos de seguridad en el controlador de dominio (DC) para identificar la fuente de los intentos fallidos. Busque el Event ID 4740 en el Security Event Log.\n\n3. **Verificar dispositivos y servicios**:\n   - Asegúrese de que no haya dispositivos móviles, aplicaciones o tareas programadas que estén utilizando credenciales antiguas que puedan estar causando los intentos fallidos.\n\n4. **Asistir al usuario**:\n   - Si el problema persiste, asista al usuario para que restablezca su contraseña y asegúrese de que esté utilizando las credenciales correctas.\n\n### Referencias\n- Las recomendaciones se basan en la documentación técnica recuperada sobre incidentes relacionados con cuentas bloqueadas y políticas de seguridad en Active Directory.",
-      "duracion_s": 12.25,
+      "respuesta": "**Diagnóstico:**\nEl mensaje que indica que su cuenta está bloqueada generalmente se debe a que se ha superado el número permitido de intentos fallidos de inicio de sesión. Esto puede ocurrir si se ingresó una contraseña incorrecta varias veces o si hay sesiones guardadas con credenciales obsoletas.\n\n**Recomendaciones:**\n1. **Desbloquear la cuenta**: Si tiene acceso a herramientas administrativas, puede desbloquear la cuenta desde Active Directory Users and Computers (ADUC) o utilizando el comando `Unlock-ADAccount -Identity [su_usuario]`.\n2. **Identificar la causa**: Revise los registros de eventos de seguridad en el controlador de dominio (Event ID 4740) para determinar qué dispositivos o servicios están intentando acceder con credenciales incorrectas.\n3. **Verificar dispositivos**: Asegúrese de que no haya dispositivos móviles, aplicaciones o tareas programadas que estén utilizando credenciales antiguas que puedan estar causando los intentos fallidos.\n4. **Asistir al usuario**: Si no tiene acceso a las herramientas administrativas, comuníquese con el soporte técnico de su organización para que le ayuden a desbloquear la cuenta.\n\nEstas recomendaciones se basan en casos anteriores similares y en la documentación técnica relacionada con el manejo de cuentas bloqueadas.",
+      "duracion_s": 8.59,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true,
@@ -977,32 +995,32 @@
           "title"
         ]
       },
-      "rag_kb_resultados": 4,
+      "rag_kb_resultados": 3,
       "rag_kb_sims": [
-        0.546,
-        0.498,
-        0.477,
-        0.44,
-        0.416,
-        0.397
+        0.502,
+        0.444,
+        0.43,
+        0.396,
+        0.381,
+        0.356
       ],
       "rag_kb_hashes": [
         "65fbd9530737",
         "7c9331b0e419",
-        "0d69082c1784",
-        "a3b7953477ac"
+        "0d69082c1784"
       ],
       "rag_hist_resultados": 2,
       "category": "Redes",
       "priority": "Media",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\nLa lentitud en la red que estás experimentando puede deberse a varias causas, entre las cuales se incluyen:\n\n1. **Congestión de la red**: Puede haber un alto tráfico en la red local, posiblemente debido a una tormenta de broadcast o saturación de ancho de banda.\n2. **Problemas de hardware**: Un fallo en el router o switch, o una configuración incorrecta de velocidad/duplex.\n3. **Problemas con el proveedor de servicios de Internet (ISP)**: Puede haber una caída en el enlace WAN que afecta la conectividad externa.\n4. **Recursos del servidor**: Si hay un servidor que está consumiendo excesivos recursos (CPU/RAM), esto puede afectar la red.\n\n### Recomendaciones\nPara abordar el problema de lentitud en la red, sigue estos pasos:\n\n1. **Verificar el estado del hardware de red**:\n   - Conéctate al switch gestionable y revisa los contadores de errores por puerto (comando: `show interface errors`).\n   - Asegúrate de que todos los LEDs del router perimetral estén activos y funcionando correctamente.\n\n2. **Revisar la configuración de velocidad/duplex**:\n   - Asegúrate de que la configuración de velocidad y duplex esté en auto-negociación o que coincida en ambos extremos (router y switch).\n\n3. **Identificar y aislar problemas de tráfico**:\n   - Si es posible, identifica el puerto con mayor tasa de broadcast/multicast y aísla el dispositivo conectado a ese puerto.\n\n4. **Reiniciar el router/módem**:\n   - Reinicia el router/módem del ISP (apágalo durante 30 segundos y luego enciéndelo).\n\n5. **Contactar al ISP**:\n   - Si después de los pasos anteriores la lentitud persiste, contacta al proveedor de servicios de Internet para verificar si hay problemas en su red.\n\n6. **Activar enlace de respaldo**:\n   - Si tienes un enlace de respaldo (como 4G/LTE), actívalo temporalmente mientras se resuelve el problema.\n\n### Referencias\n- Las recomendaciones se basan en incidentes históricos similares donde se identificaron problemas de red y se aplicaron soluciones efectivas, así como en la documentación técnica recuperada sobre problemas de lentitud en la red LAN.",
-      "duracion_s": 12.5,
+      "respuesta": "### Diagnóstico\nLa lentitud en la red puede deberse a varias causas, como saturación del ancho de banda, problemas en el hardware de red (como switches o routers), o configuraciones incorrectas. En casos anteriores, se ha observado que la lentitud severa en la red LAN puede ser provocada por tormentas de broadcast, desajustes de duplex, o saturación de recursos en los dispositivos de red.\n\n### Recomendaciones\n1. **Verificar el estado del hardware de red**:\n   - Conéctate al switch gestionable y revisa los contadores de errores por puerto utilizando el comando `show interface errors`.\n   - Identifica si hay un puerto con alta tasa de broadcast/multicast y considera aislarlo.\n\n2. **Revisar la configuración de velocidad y duplex**:\n   - Asegúrate de que la configuración de velocidad y duplex esté en auto-negociación o que coincida en ambos extremos de la conexión.\n\n3. **Monitorear el uso del ancho de banda**:\n   - Utiliza herramientas de monitoreo de red para identificar si hay aplicaciones o dispositivos que están consumiendo un ancho de banda excesivo.\n\n4. **Reiniciar dispositivos de red**:\n   - Si es posible, reinicia el router o switch principal para ver si esto mejora la situación.\n\n5. **Contactar al proveedor de servicios de Internet (ISP)**:\n   - Si después de realizar las verificaciones anteriores la lentitud persiste, contacta al ISP para verificar si hay problemas en su red.\n\n### Referencias\nEstas recomendaciones se basan en documentación técnica y en casos anteriores similares donde se reportó lentitud en la red.",
+      "duracion_s": 9.12,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true,
@@ -1057,25 +1075,26 @@
       },
       "rag_kb_resultados": 0,
       "rag_kb_sims": [
-        0.207,
-        0.203,
-        0.191,
-        0.19,
-        0.181,
-        0.181
+        0.352,
+        0.348,
+        0.344,
+        0.33,
+        0.329,
+        0.327
       ],
       "rag_kb_hashes": [],
       "rag_hist_resultados": 0,
       "category": "Error backend",
       "priority": "Media",
       "current_step": "recommendation_done",
-      "respuesta": "### Diagnóstico\n\nLa pérdida de mensajes en un topic de auditoría de Kafka durante el rebalanceo de un consumer group que utiliza la estrategia `cooperative-sticky` puede deberse a varias causas:\n\n1. **Configuración de Offset**: Si los offsets no se están gestionando correctamente, es posible que algunos mensajes no sean procesados por los nuevos consumidores que se unen al grupo después del rebalanceo.\n2. **Tiempo de Rebote**: Durante el rebalanceo, puede haber un tiempo en el que los consumidores no están disponibles para procesar mensajes, lo que puede resultar en la pérdida de mensajes si no se han configurado adecuadamente las políticas de retención.\n3. **Configuración de Retención de Mensajes**: Si la configuración de retención de mensajes en el topic de auditoría es demasiado corta, los mensajes pueden ser eliminados antes de que sean consumidos por los nuevos miembros del grupo.\n4. **Desbalanceo de Particiones**: La estrategia `cooperative-sticky` intenta minimizar el movimiento de particiones entre consumidores, pero si hay un desbalance significativo en la carga de trabajo, algunos consumidores pueden no recibir mensajes.\n\n### Recomendaciones\n\n1. **Revisar la Configuración de Offsets**:\n   - Asegúrate de que los offsets se estén confirmando correctamente. Considera utilizar `enable.auto.commit` para que los offsets se confirmen automáticamente después de que los mensajes sean procesados.\n\n2. **Ajustar la Configuración de Retención**:\n   - Verifica la configuración de retención del topic de auditoría (`retention.ms` y `retention.bytes`). Asegúrate de que los mensajes se mantengan el tiempo suficiente para ser consumidos.\n\n3. **Monitorear el Tiempo de Rebote**:\n   - Implementa métricas para monitorear el tiempo que tarda el rebalanceo. Si es excesivo, considera ajustar la configuración de `session.timeout.ms` y `heartbeat.interval.ms` para optimizar el tiempo de respuesta.\n\n4. **Balancear la Carga de Trabajo**:\n   - Revisa la distribución de las particiones entre los consumidores. Asegúrate de que cada consumidor tenga una carga equilibrada para evitar que algunos consumidores se queden sin mensajes mientras otros están sobrecargados.\n\n5. **Auditoría de Consumo**:\n   - Realiza auditorías periódicas del consumo de mensajes en el topic de auditoría para identificar patrones de pérdida y ajustar la configuración según sea necesario.\n\n### Referencias\n\nLas recomendaciones se basan en el conocimiento técnico general sobre Kafka y prácticas recomendadas para la gestión de consumer groups y topics. No se encontraron documentos específicos ni incidentes similares en la base de conocimiento.",
-      "duracion_s": 14.37,
+      "respuesta": "No tenemos documentación interna sobre este caso y no se encontraron incidentes similares en el historial. Sin embargo, puedo ofrecerte algunas recomendaciones basadas en mi conocimiento técnico sobre Kafka.\n\n### Diagnóstico\nLa pérdida de mensajes en un topic de auditoría durante el rebalanceo de un consumer group con la estrategia `cooperative-sticky` puede deberse a varios factores:\n\n1. **Configuración de `auto.offset.reset`**: Si está configurado en `latest`, los consumidores pueden perder mensajes si no han procesado todos los mensajes antes del rebalanceo.\n2. **Tiempo de espera de `session.timeout.ms`**: Si este valor es demasiado bajo, los consumidores pueden ser considerados inactivos y ser despojados de sus particiones, lo que puede llevar a la pérdida de mensajes si no se manejan adecuadamente.\n3. **Manejo de offsets**: Si los offsets no se confirman correctamente antes del rebalanceo, puede haber pérdida de mensajes.\n\n### Recomendaciones\n1. **Revisar la configuración de `auto.offset.reset`**: Asegúrate de que esté configurado en `earliest` si es crítico no perder mensajes.\n2. **Ajustar `session.timeout.ms`**: Considera aumentar este valor para dar más tiempo a los consumidores para procesar los mensajes antes de ser considerados inactivos.\n3. **Implementar un manejo adecuado de offsets**: Asegúrate de que los offsets se confirmen después de que los mensajes se hayan procesado correctamente. Esto puede incluir el uso de `commitSync()` en lugar de `commitAsync()` para garantizar que los offsets se confirmen de manera segura.\n4. **Monitorear el rendimiento del consumer group**: Utiliza herramientas de monitoreo para observar el comportamiento del consumer group y detectar problemas antes de que causen pérdida de mensajes.\n\nEstas recomendaciones están basadas en prácticas comunes en la gestión de Kafka y en la experiencia con problemas similares. Si el problema persiste, considera revisar los logs de Kafka para obtener más información sobre el comportamiento del cluster durante el rebalanceo.",
+      "duracion_s": 10.44,
       "error": null
     },
     "checks": {
       "routing": true,
       "tools": true,
+      "sin_filtraciones": true,
       "registro": true,
       "registro_completo": true,
       "rag": true
@@ -1114,13 +1133,14 @@
       "priority": null,
       "current_step": "needs_detail",
       "respuesta": "Necesito algo más de detalle para ayudarte. ¿Qué sistema o aplicación está fallando, qué esperabas que pasara y qué pasó en su lugar? Si ves algún mensaje de error, cópialo tal cual.",
-      "duracion_s": 2.68,
+      "duracion_s": 2.78,
       "error": null
     },
     "checks": {
       "routing": true,
       "paso_final": true,
       "sin_tools": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
@@ -1154,13 +1174,14 @@
       "category": null,
       "priority": null,
       "current_step": "faq_done",
-      "respuesta": "El error interno que mencionas puede estar relacionado con un error 500 en la aplicación web. A continuación, te indico algunos pasos que puedes seguir para diagnosticar el problema:\n\n1. **Revisar los logs de la aplicación** (IIS, Apache, Nginx, Tomcat) para identificar el stack trace y obtener más información sobre el error.\n2. **Verificar que el servidor de base de datos esté activo** y acepte conexiones desde la aplicación.\n3. **Comprobar que el último deployment no haya introducido errores**, revisando el log de CI/CD.\n4. **Verificar el espacio en disco del servidor de aplicaciones** para asegurarte de que no esté lleno.\n5. Si es posible, **hacer rollback al deployment anterior** que funcionaba correctamente.\n6. **Incrementar temporalmente el nivel de logging** para capturar más detalles del error.\n\nSi después de seguir estos pasos el problema persiste, te recomiendo que lo reportes como un incidente para recibir un diagnóstico completo.",
-      "duracion_s": 4.17,
+      "respuesta": "Si la web está generando un error interno, lo más cercano que tenemos documentado es cómo abordar un error 500. Aquí tienes los pasos a seguir:\n\n1. Revisa los logs de la aplicación (IIS, Apache, Nginx, Tomcat) para identificar el stack trace.\n2. Verifica que el servidor de base de datos esté activo y acepte conexiones desde la aplicación.\n3. Comprueba que el último deployment no haya introducido errores, revisando el log de CI/CD.\n4. Verifica el espacio en disco del servidor de aplicaciones.\n5. Si está disponible, haz rollback al deployment anterior que funcionaba.\n6. Incrementa temporalmente el nivel de logging para capturar más detalle del error.\n\nSi después de seguir estos pasos el problema persiste, te recomiendo abrir un ticket con el equipo de TI para un diagnóstico más completo.",
+      "duracion_s": 5.14,
       "error": null
     },
     "checks": {
       "routing": true,
       "faq_branch": true,
+      "sin_filtraciones": true,
       "registro": true
     },
     "ok": true
