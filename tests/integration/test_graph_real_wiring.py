@@ -146,7 +146,7 @@ class TestDobleParadaDeRecomendacion:
         assert final["category"] == "Error backend"
         assert final["priority"] == "Alta"
 
-    async def test_las_tres_tools_se_ejecutan_y_sus_resultados_llegan_al_historial(self, app, config):
+    async def test_las_tres_tools_se_ejecutan_y_sus_resultados_llegan_al_agente(self, app, config):
         ctx, pool = _parches(None)
         with ctx[0], ctx[1] as orq, ctx[2] as clf, ctx[3] as rec, \
              ctx[4], ctx[5], ctx[6], ctx[7]:
@@ -162,18 +162,30 @@ class TestDobleParadaDeRecomendacion:
 
             final = await app.ainvoke(_estado(), config)
 
-            # El ToolNode real resolvió las tres tool_calls pedidas en paralelo.
-            ejecutadas = {m.name for m in final["messages"] if isinstance(m, ToolMessage)}
+            # El ToolNode real resolvió las tres tool_calls pedidas en paralelo, y la
+            # segunda pasada las recibió como contexto. Se verifica sobre lo que el
+            # agente recibió, no sobre el estado final: desde la poda de la fase 3 el
+            # tráfico de tools se descarta del checkpoint una vez sintetizado, así que
+            # el estado ya no es evidencia de que las tools corrieron.
+            contexto_segunda_pasada = rec.ainvoke.await_args_list[1].args[0]
+            ejecutadas = {m.name for m in contexto_segunda_pasada if isinstance(m, ToolMessage)}
             assert ejecutadas == {
                 "search_knowledge_base_rag",
                 "search_similar_incidents_rag",
                 "insert_incident",
             }
+            # Y con el AIMessage que las pidió, que es su mitad obligatoria: un
+            # ToolMessage sin su tool_call es un error de API del proveedor.
+            assert any(
+                isinstance(m, AIMessage) and m.tool_calls for m in contexto_segunda_pasada
+            )
 
-            # Y la segunda pasada recibió esos ToolMessages como contexto: sin esto el
-            # agente sintetizaría sin RAG, que es justo el fallo silencioso a evitar.
-            contexto_segunda_pasada = rec.ainvoke.await_args_list[1].args[0]
-            assert any(isinstance(m, ToolMessage) for m in contexto_segunda_pasada)
+        # El tráfico de tools no quedó persistido: lo que sobrevive del turno es la
+        # pregunta del usuario y la síntesis, no los tres volcados del RAG (A3).
+        assert not [m for m in final["messages"] if isinstance(m, ToolMessage)]
+        assert not [
+            m for m in final["messages"] if isinstance(m, AIMessage) and m.tool_calls
+        ]
 
         # El incidente quedó registrado una sola vez.
         inserts = [q for q, _ in pool.ejecutadas if "INSERT INTO incidents" in q]

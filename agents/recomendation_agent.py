@@ -1,8 +1,13 @@
 import time
 from loguru import logger
-from langchain_core.messages import SystemMessage, HumanMessage, ToolMessage
+from langchain_core.messages import (
+    HumanMessage,
+    RemoveMessage,
+    SystemMessage,
+    ToolMessage,
+)
 from models.llm import llm_bind_tools
-from state.state import IncidentState
+from state.state import IncidentState, indice_del_bloque_de_tools, podar_historial
 from service.errors import ErrorDeRecomendacion
 
 
@@ -14,10 +19,27 @@ async def recomendation_agent(state: IncidentState):
         messages = state["messages"]
         has_tool_results = any(isinstance(m, ToolMessage) for m in messages)
 
+        bloque_de_tools = []
+
         if has_tool_results:
             tool_names = [m.name for m in messages if isinstance(m, ToolMessage)]
-            logger.info(f"[RECOMENDACION] Segunda llamada — sintetizando respuesta | herramientas ejecutadas={tool_names}")
-            message_state = [SystemMessage(content=prompt)] + list(messages)
+            # El bloque de herramientas del turno actual va entero y sin tocar: es el
+            # contexto RAG que justifica la respuesta. Lo anterior pasa por la ventana
+            # de poda, que descarta los turnos viejos y todo tráfico de tools previo
+            # —ya sintetizado, así que reenviarlo es pagar dos veces por lo mismo.
+            inicio_bloque = indice_del_bloque_de_tools(messages)
+            if inicio_bloque is None:
+                # No debería ocurrir: hay ToolMessage pero no el AIMessage que los pidió.
+                historial, bloque_de_tools = list(podar_historial(messages)), []
+            else:
+                historial = list(podar_historial(messages[:inicio_bloque]))
+                bloque_de_tools = list(messages[inicio_bloque:])
+            logger.info(
+                f"[RECOMENDACION] Segunda llamada — sintetizando respuesta | "
+                f"herramientas ejecutadas={tool_names} | "
+                f"historial={len(historial)} de {inicio_bloque or 0} mensajes"
+            )
+            message_state = [SystemMessage(content=prompt)] + historial + bloque_de_tools
         else:
             input_user = messages[-1].content
             category = state["category"]
@@ -54,8 +76,17 @@ Puedes hacer las tres llamadas en paralelo.
             tool_calls = [tc["name"] for tc in response.tool_calls] if response.tool_calls else []
             logger.info(f"[RECOMENDACION] Herramientas solicitadas={tool_calls} | tiempo={duracion:.2f}s")
 
+        # El tráfico de herramientas se descarta del estado una vez sintetizado: el
+        # reducer `add_messages` borra por id lo que venga como `RemoveMessage`. Lo que
+        # queda persistido es la pregunta del usuario y la respuesta final, que es lo
+        # único que un turno siguiente necesita leer. Sin esto el checkpoint arrastra
+        # los tres volcados del RAG de cada incidente para siempre (hallazgo A3).
+        descartes = [RemoveMessage(id=m.id) for m in bloque_de_tools if m.id]
+        if descartes:
+            logger.info(f"[RECOMENDACION] Trafico de tools descartado del estado | mensajes={len(descartes)}")
+
         return {
-            "messages": [response],
+            "messages": descartes + [response],
             "recommendations": response.content,
             "current_step": "recommendation_done",
         }
