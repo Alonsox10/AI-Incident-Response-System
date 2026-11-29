@@ -29,17 +29,25 @@ Su regla de operación es estricta y manda sobre cualquier iniciativa propia:
 - Un commit por fase como mínimo. Si algo obliga a salirse del alcance descrito, parar y consultar.
 - El documento tiene una sección **"Lo que NO se toca"**: estructura del grafo, taxonomía `Literal`, pre-chequeo de FAQ con sus dos umbrales, hermeticidad de los tests y el ground truth del golden dataset.
 
-**Estado (2026-11-15):**
+**Estado (2026-11-29):**
 
 | Fase | Alcance | Estado |
 |---|---|---|
 | 0 | Instrumentar y medir | ✅ cerrada |
 | 1 | Concurrencia y conexiones | ✅ cerrada |
 | 2 | Resiliencia y seguridad | ✅ cerrada |
-| 3 | Costo y calidad | 🟡 implementada, pendiente de OK de cierre |
+| 3 | Costo y calidad | ✅ cerrada |
 | 4 | Pre-producción | ⬜ pendiente |
 
-Las notas de cierre de cada fase viven en el propio plan: qué criterios quedaron parciales y por qué, las decisiones tomadas y los hallazgos. **Leerlas antes de empezar la Fase 3.** Dos de la Fase 1 siguen vigentes: que el techo de carga es la cuota del proveedor y no el código, y que la recuperación automática ante caída de Postgres quedó verificada solo con tests, no contra una base real. De la Fase 2 quedan tres cosas abiertas, detalladas en [`docs/seguridad-fase2.md`](docs/seguridad-fase2.md): el tope de gasto diario con alerta no se implementó, el 429 real del proveedor no se reprodujo end-to-end y la imagen Docker no se construyó. La cuarta no es un pendiente sino una decisión: **la autenticación está apagada por defecto a pedido del dueño del repo**, así que B6 quedó cerrado solo a medias y a conciencia.
+Las notas de cierre de cada fase viven en el propio plan: qué criterios quedaron parciales y por qué, las decisiones tomadas y los hallazgos. **Leerlas antes de empezar la Fase 4.** Dos de la Fase 1 siguen vigentes: que el techo de carga es la cuota del proveedor y no el código, y que la recuperación automática ante caída de Postgres quedó verificada solo con tests, no contra una base real. De la Fase 2 quedan tres cosas abiertas, detalladas en [`docs/seguridad-fase2.md`](docs/seguridad-fase2.md): el tope de gasto diario con alerta no se implementó, el 429 real del proveedor no se reprodujo end-to-end y la imagen Docker no se construyó. La cuarta no es un pendiente sino una decisión: **la autenticación está apagada por defecto a pedido del dueño del repo**, así que B6 quedó cerrado solo a medias y a conciencia.
+
+De la Fase 3 quedan tres cosas abiertas, detalladas en sus notas de cierre:
+
+- **`python seed.py` dentro del contenedor no se verificó**: está cableado (servicio `init` del compose, y el `Dockerfile` comprueba en el build que los prompts y `docs/knowledge/` estén en la imagen), pero la imagen nunca se construyó. Va junto con el `docker build` de la Fase 4.
+- **El umbral vectorial de 0.40 no garantiza la rama "sin resultados"** del agente de FAQ: una consulta ajena al dominio mide 0.410. El caso UM-22 de `evaluation/umbrales_faq.json` **se dejó fallando a propósito**; subir el umbral afecta a las tres tablas vectoriales, así que es una decisión a tomar con datos y no un arreglo pendiente.
+- **La cobertura de causas de `run_eval.py` (41%) no mide calidad**: compara contra palabras clave literales, así que un diagnóstico correcto con otras palabras puntúa bajo — el LLM-judge da 4,92/5 sobre las mismas respuestas. Si se va a usar como señal, hay que reescribirla como comparación semántica.
+
+Y una advertencia de método que la Fase 3 pagó caro: **un cambio de prompt validado contra un solo dataset no está validado.** El golden set marcaba 100% mientras `run_eval.py` detectaba una regresión del 80% en prioridad, porque ninguno de los 30 casos del golden ejercita la frontera de `Alta`. Ante cualquier caso que se mueva, clasificar el dataset con las dos versiones del prompt en la misma corrida: cuesta un minuto y distingue el cambio propio de la deriva del proveedor, que fue la explicación equivocada dos veces en esa fase.
 
 ## Comandos
 
