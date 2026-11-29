@@ -1,0 +1,16 @@
+# Dependencias de desarrollo: tests, cobertura y prueba de carga.
+#
+#   pip install -r requirements-dev.txt     # incluye las de runtime
+#
+# `coverage` estaba instalado en el venv y no declarado en ninguna parte: la cifra de
+# cobertura se podía medir en esta máquina y no en otra.
+-r requirements.txt
+
+pytest==9.1.1
+pytest-asyncio==1.4.1.post1
+iniconfig==2.3.0
+pluggy==1.6.0
+coverage==7.6.12
+
+# Prueba de carga. Gasta API real: ver docs/baseline-carga.md antes de correrla.
+locust==2.46.7

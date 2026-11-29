@@ -8,7 +8,14 @@ import time
 
 @tool
 async def search_incident_by_category(category: str):
-    """Busca incidentes en la base de datos por categoría y devuelve hasta 5 resultados."""
+    """Busca incidentes en la base de datos por categoría y devuelve hasta 5 resultados.
+
+    **No está bindeada a ningún agente desde la fase 3**: lo estaba sin que el prompt de
+    recomendación la pidiera nunca, así que se le ofrecía al modelo en cada llamada por
+    inercia. Se conserva porque es el filtro por igualdad exacta que justifica que la
+    taxonomía sea un `Literal` cerrado, y porque sirve como tool de prueba del cableado
+    del grafo. Si se decide que no vuelve a usarse, se borra junto con el `Literal`.
+    """
     try:
         logger.info(f"[DB] Buscando incidentes por categoria | categoria={category}")
         pool = await get_pool()

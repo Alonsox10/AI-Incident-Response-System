@@ -36,7 +36,7 @@ Su regla de operación es estricta y manda sobre cualquier iniciativa propia:
 | 0 | Instrumentar y medir | ✅ cerrada |
 | 1 | Concurrencia y conexiones | ✅ cerrada |
 | 2 | Resiliencia y seguridad | ✅ cerrada |
-| 3 | Costo y calidad | ⬜ pendiente |
+| 3 | Costo y calidad | 🟡 implementada, pendiente de OK de cierre |
 | 4 | Pre-producción | ⬜ pendiente |
 
 Las notas de cierre de cada fase viven en el propio plan: qué criterios quedaron parciales y por qué, las decisiones tomadas y los hallazgos. **Leerlas antes de empezar la Fase 3.** Dos de la Fase 1 siguen vigentes: que el techo de carga es la cuota del proveedor y no el código, y que la recuperación automática ante caída de Postgres quedó verificada solo con tests, no contra una base real. De la Fase 2 quedan tres cosas abiertas, detalladas en [`docs/seguridad-fase2.md`](docs/seguridad-fase2.md): el tope de gasto diario con alerta no se implementó, el 429 real del proveedor no se reprodujo end-to-end y la imagen Docker no se construyó. La cuarta no es un pendiente sino una decisión: **la autenticación está apagada por defecto a pedido del dueño del repo**, así que B6 quedó cerrado solo a medias y a conciencia.
@@ -202,7 +202,7 @@ python golden_dataset/run_golden.py --limit 5    # prueba rápida
 
 No necesita Postgres ni el servidor, solo `OPENAI_API_KEY` (~30 llamadas, ~35 s). Sale con código 1 si falla algún caso. Detalles y línea base en `golden_dataset/README.md`.
 
-> El ground truth no se ajusta para que dé verde. Si un caso falla, se decide si estaba mal la expectativa (se corrige el caso y se anota por qué) o el sistema (se corrige el prompt).
+> El ground truth no se ajusta para que dé verde. Si un caso falla, se decide si estaba mal la expectativa (se corrige el caso y se anota por qué) o el sistema (se corrige el prompt). En la Fase 3 se corrigió el prompt: no se tocó un solo caso.
 
 ### Evaluación del agente (no es parte de la suite de pytest)
 
@@ -234,13 +234,15 @@ orchestrator ──router()──> classifier ──> orchestrator ──> recom
                 └────────> END (si ya terminó)
 ```
 
-Hay tres formas de terminar, y conviene distinguirlas porque solo una registra el incidente: `recommendation_done` (diagnóstico completo, con `insert_incident`), `faq_done` (respuesta de FAQ, sin registro) y `needs_detail` (el clasificador pidió más información, sin registro ni RAG).
+Hay tres formas de terminar, y conviene distinguirlas porque solo una registra el incidente: `recommendation_done` (diagnóstico completo, que al cerrar llama a `registrar_incidente`), `faq_done` (respuesta de FAQ, sin registro) y `needs_detail` (el clasificador pidió más información, sin registro ni RAG).
 
 - **`orchestrator_agent`** (`agents/orchestrator_agent.py`): decide `next_agent` ∈ `{classifier, recommendation, faq, end}`. No resuelve nada del incidente. Antes de consultar al LLM hace un **pre-chequeo determinístico** (`_coincide_con_faq_documentada`): busca el mensaje en la tabla `faqs` y, si supera `FAQ_ROUTING_THRESHOLD`, enruta a `faq` sin gastar una llamada al LLM. Solo corre con `current_step is None`, para no secuestrar un workflow de incidente en curso. Si no hay match, decide el LLM con `structured_output(OrquestatorOutput)`.
 - **`classifier_agent`**: determina `category`, `priority`, `possible_causes` (structured output), marca `current_step="classifier_done"`, y por edge fijo vuelve a `orchestrator`. El schema incluye `informacion_suficiente`: cuando el mensaje no trae un síntoma concreto ("algo no funciona"), el agente **descarta** la clasificación —sería una etiqueta inventada—, responde pidiendo detalle y marca `current_step="needs_detail"`, que el orquestador enruta a `end`. Así el reporte vacío no consulta el RAG ni registra un incidente.
-- **`recomendation_agent`**: es el único nodo con tools bindeadas (`models/llm.py: llm_bind_tools`). Se ejecuta en dos pasadas dentro del mismo `invoke`: la primera pide en paralelo `search_knowledge_base_rag`, `search_similar_incidents_rag` e `insert_incident`; `recommendation_router` detecta `tool_calls` pendientes y desvía al nodo `tools` (`ToolNode`); tras ejecutarlas, vuelve a `recomendation_agent`, que en la segunda pasada (detecta `ToolMessage`s en el historial) sintetiza la respuesta final y marca `current_step="recommendation_done"`.
+- **`recomendation_agent`**: es el único nodo con tools bindeadas (`models/llm.py: llm_bind_tools`). Se ejecuta en dos pasadas dentro del mismo `invoke`: la primera pide en paralelo `search_knowledge_base_rag` y `search_similar_incidents_rag`; `recommendation_router` detecta `tool_calls` pendientes y desvía al nodo `tools` (`ToolNode`); tras ejecutarlas, vuelve a `recomendation_agent`, que en la segunda pasada (detecta `ToolMessage`s en el historial) sintetiza la respuesta final, registra el incidente y marca `current_step="recommendation_done"`.
+
+  > **La segunda pasada se invoca con `llm`, no con `llm_bind_tools`, y eso no es cosmético.** Con las tools disponibles el modelo puede pedir otra búsqueda en vez de redactar, y entonces `recommendation_router` lo devuelve al `ToolNode`, que lo devuelve al agente con `ToolMessage`s nuevos. Medido al implementar la Fase 3: **486 pasadas y 486 incidentes registrados para un solo request** antes de que el presupuesto de tiempo lo cortara. Sin herramientas bindeadas el bucle es imposible por construcción. Si alguien "unifica" las dos pasadas en un solo `llm_bind_tools`, vuelve.
 - **`faq_agent`**: camino paralelo, desacoplado del flujo de incidentes — no clasifica ni registra nada. **No usa tool-calling**: la búsqueda vectorial contra `faqs` la ejecuta el propio código como paso obligatorio, antes de decidir qué hacer. Resuelve por una de tres ramas según la similitud del mejor candidato: sin resultados → invita a dar más detalle; por encima de `FAQ_HIGH_CONFIDENCE_THRESHOLD` (env var, default 0.75) → devuelve el `answer` almacenado tal cual, sin llamar al LLM; en el medio → una única llamada al LLM con los candidatos como contexto. Siempre termina en una pasada (`add_edge("faq", END)`).
-- **`graphs/router.py`**: función de routing trivial, solo lee `state["next_agent"]` (la decisión real vive en el LLM del orquestador, no en código).
+- **`graphs/router.py`**: ya no es trivial. Desde la Fase 3 tiene la tabla `TRANSICIONES_POR_ESTADO`, que resuelve en código las transiciones que `current_step` determina sin ambigüedad (`classifier_done` → `recommendation`; `needs_detail`/`recommendation_done`/`faq_done` → `end`) y solo cae en `state["next_agent"]` cuando hace falta criterio, o sea en el primer turno. `orchestrator_agent` consulta la misma función (`transicion_determinista`) al entrar y **vuelve sin llamar al LLM** si la tabla decide: ahí está el ahorro de una llamada por incidente. Está en los dos sitios a propósito — el corte en el agente ahorra la llamada, el corte en el router garantiza la transición aunque mañana un camino nuevo llegue al router sin pasar por el agente. Y el estado le gana al LLM: si el modelo alucinara una transición con el workflow cerrado, manda la tabla.
 
 La distinción FAQ vs. clasificador es el punto de mayor ambigüedad del sistema, y se resuelve en dos capas:
 
@@ -257,17 +259,26 @@ Al agregar un agente nuevo al grafo: no lo conectes directamente a otro agente d
 
 Para cambiar la taxonomía hay que tocar tres sitios a la vez, o el sistema queda incoherente: el `Literal` en `schemas/models.py`, las categorías y criterios de prioridad en `prompt/classify_agent.md`, y los casos de `golden_dataset/incidents.json` (que declara la taxonomía vigente en su bloque `taxonomia`).
 
-**Estado conocido:** el clasificador acierta la categoría **30/30** de forma estable. La prioridad oscila entre **26/30 y 25/30**, y los fallos son siempre el mismo patrón — casos `Baja` que eleva a `Media`, nunca al revés. La causa está en `prompt/classify_agent.md`: los criterios de `Media` ("afecta a un subconjunto de usuarios") y `Baja` ("afecta a muy pocos usuarios") se solapan, y el único ejemplo de `Baja` del prompt es cosmético (estilos CSS), así que el modelo no tiene de dónde inferir que un caso funcional con un solo usuario afectado también es `Baja`. Corregirlo es la tarea 3 de la Fase 3.
+**Estado conocido (2026-11-29, tras la Fase 3):** categoría **30/30** y prioridad **30/30**, estable en tres corridas consecutivas. Antes la prioridad oscilaba entre 26/30 y 25/30 con un patrón fijo —casos `Baja` elevados a `Media`— y se cerró reescribiendo los criterios de `prompt/classify_agent.md`: `Media` ahora exige impacto **colectivo**, `Baja` describe el caso **aislado**, hay una regla de desempate de dos preguntas, tres ejemplos few-shot de `Baja` **funcional** (antes el único era cosmético) y `Alta` exige que la función afectada sea crítica para el negocio.
 
-Si ves 26/30 o 25/30 con esos casos, es esto y **no** una regresión nueva.
+> **Un 100% no significa que el clasificador sea perfecto: significa que este golden set dejó de discriminar.** Es la consecuencia natural de corregir el prompt contra él. La próxima señal útil pide casos nuevos en la frontera Baja/Media, no otra corrida de estos 30. Los ejemplos del prompt son casos **distintos** de los del dataset a propósito: enseñarle las respuestas del examen habría dejado el número sin valor.
 
 > **La línea base no es perfectamente determinista, aunque la temperatura sea 0.** El 2026-09-28 fallaban GD-06, GD-18, GD-24 y GD-30 (26/30). El 2026-10-17 se sumó **GD-21** (VPN de usuarios remotos), que pasó de `Media` a `Alta`. Se verificó que **no lo causó ningún cambio del repo**: reproducido 3/3 con un `ChatOpenAI` limpio, sin la instrumentación añadida. Es deriva del proveedor en un caso genuinamente fronterizo.
 >
-> Implicación al evaluar un cambio: una diferencia de **un solo caso** en prioridad no prueba una regresión. Antes de atribuirla al código, reproducirla contra el estado anterior. Lo que sí es señal es un cambio en categoría (100% estable) o varios casos moviéndose a la vez.
+> Implicación al evaluar un cambio: una diferencia de **un solo caso** no prueba una regresión. Antes de atribuirla al código, reproducirla contra el estado anterior. Esto se confirmó dos veces más en la Fase 3: **GD-04 cambió de categoría en una corrida y volvió solo en la siguiente**, sin mediar ningún cambio. Y al revés, GD-21 estaba catalogado acá como deriva del proveedor —reproducido 3/3 con un `ChatOpenAI` limpio— y resultó ser el mismo defecto del prompt visto del otro lado: la condición de `Alta` *"impacto actual en producción sin workaround"* también describía un caso de `Media`. Se arregló al quitar el solapamiento. **Que un caso sea no determinista no prueba que el prompt esté bien.**
 
 ### Persistencia de conversación
 
-El estado (`state/state.py::IncidentState`, extiende `MessagesState` de LangGraph) se persiste completo por sesión vía `AsyncPostgresSaver`, sobre el mismo pool que usa el resto de la aplicación. En una conversación nueva se manda el estado completo; en una continuación solo se manda el nuevo `HumanMessage` (el reducer `add_messages` lo concatena) y se resetea `current_step=None` para forzar una nueva pasada de clasificación.
+El estado (`state/state.py::IncidentState`, extiende `MessagesState` de LangGraph) se persiste por sesión vía `AsyncPostgresSaver`, sobre el mismo pool que usa el resto de la aplicación.
+
+**Desde la Fase 3 no se persiste completo, y es deliberado.** El tráfico de herramientas —el `AIMessage` con los `tool_calls` y los `ToolMessage` con los volcados del RAG, que son los mensajes más voluminosos del flujo— se descarta del estado en cuanto la respuesta está sintetizada, devolviendo `RemoveMessage` con sus ids. Lo que sobrevive de un turno es la pregunta del usuario y la respuesta final. Y lo que se le manda al LLM pasa además por `podar_historial()`, una ventana de `HISTORIAL_MAX_MENSAJES` mensajes de conversación (6 por defecto, tres turnos).
+
+Medido en tres incidentes de una misma conversación: **38.654 → 20.416 tokens de entrada (−47%)** y el estado de 18 mensajes/29.705 caracteres a 6/7.002 (−76%). Lo importante no es el porcentaje sino que **el costo por turno dejó de crecer**: el tercer turno consume menos que el segundo porque la ventana ya descarta el más viejo.
+
+Dos consecuencias al tocar esto:
+
+- **El estado dejó de ser evidencia de que las tools corrieron.** Un test o un arnés que lo verifique leyendo los `ToolMessage` del estado final da un falso negativo — le pasó a `run_flow_eval.py`, que ahora los observa al vuelo en el stream.
+- **Las conversaciones creadas antes de la Fase 3 tienen `ToolMessage` persistidos.** `podar_historial()` los filtra: uno huérfano, sin el `AIMessage` que lo pidió, hace fallar la llamada al proveedor. En una conversación nueva se manda el estado completo; en una continuación solo se manda el nuevo `HumanMessage` (el reducer `add_messages` lo concatena) y se resetea `current_step=None` para forzar una nueva pasada de clasificación.
 
 ### Concurrencia y conexiones
 
@@ -311,12 +322,12 @@ Cada agente lee su system prompt desde un `.md` en `prompt/` en cada invocación
 
 > **Consecuencia para el contenedor: `prompt/*.md` tiene que estar dentro de la imagen.** El `.dockerignore` excluía `*.md` y `docs/`, así que la imagen se construía sin un solo prompt y el grafo habría fallado al primer request con un `FileNotFoundError`. No se notaba porque en esta máquina la app corre siempre desde el venv, nunca desde el contenedor. Hoy solo se excluye `docs/*.md` — ojo al tocar ese archivo, porque el fallo no aparece hasta que alguien levanta la imagen.
 
-### Código muerto conocido
+### Código muerto: limpiado en la Fase 3
 
-No es descubrimiento nuevo: está catalogado y su borrado es la tarea 7 de la Fase 3. Si lo encuentras, no lo documentes como parte del diseño ni construyas nada encima.
-
-- **`service/conversation_service.py` no lo importa nadie** (0% de cobertura). El historial lo maneja el checkpointer de LangGraph; este archivo hace creer que hay una capa de servicio que no existe.
-- **`search_incident_by_category`** sigue bindeada en `models/llm.py` y en el `ToolNode` aunque el prompt de recomendación no la pide. Es la cuarta tool y cuenta para el "las cuatro son `async`" de más arriba.
+- **`service/conversation_service.py` está borrado.** No lo importaba nadie y hacía creer que existía una capa de servicio para el historial; el historial lo maneja el checkpointer de LangGraph.
+- **`search_incident_by_category` ya no está bindeada** ni en `models/llm.py` ni en el `ToolNode`. La función se conserva —es el filtro por igualdad exacta que justifica el `Literal` cerrado, y sirve de tool de prueba del cableado— pero nadie se la ofrece al modelo. Las tools bindeadas son **dos**, las de RAG, y `tests/unit/test_graph_routing.py` verifica que el bind y el `ToolNode` no se desincronicen.
+- **`insert_incident` dejó de existir como tool**: el registro lo hace `registrar_incidente()` desde el código, al cerrar el flujo.
+- **Dependencias**: `asyncpg`, `SQLAlchemy` y `psycopg2-binary` salieron de `requirements.txt` —no las importa una sola línea, todo psycopg 3— y las de desarrollo (pytest, locust, coverage) se mudaron a `requirements-dev.txt`. `win32_setctime` lleva marcador de entorno, así que el `grep -v win32` del Dockerfile ya no hace falta.
 
 ### Borde de seguridad
 

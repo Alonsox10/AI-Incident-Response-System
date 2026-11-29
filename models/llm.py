@@ -1,7 +1,6 @@
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_openai import ChatOpenAI
 from dotenv import load_dotenv
-from tools.incidente_tools import search_incident_by_category
 from tools.rag_tools import search_knowledge_base_rag, search_similar_incidents_rag
 from models.nombre import NOMBRE_MODELO
 from service.observability import registrar_uso_tokens
@@ -56,13 +55,18 @@ llm = ChatOpenAI(
     callbacks=[ContadorDeTokens()],
 )
 
-# Herramientas disponibles para el agente de recomendación. `insert_incident` ya no está:
-# desde la fase 3 el registro del incidente lo hace el código al cierre del flujo
-# (`tools/incidente_tools.py::registrar_incidente`), cuando el diagnóstico ya existe y se
-# puede guardar completo. Que el incidente quedara registrado dependía antes de que el
-# modelo se acordara de pedir la tool.
+# Las dos herramientas que el agente de recomendación usa de verdad, y nada más. Cada tool
+# bindeada se paga en tokens de definición en **cada** llamada, haya hecho falta o no.
+#
+# Dos salieron en la fase 3:
+#
+# - `insert_incident`: el registro del incidente lo hace ahora el código al cerrar el flujo
+#   (`tools/incidente_tools.py::registrar_incidente`), cuando el diagnóstico ya existe y se
+#   puede guardar completo. Antes, que quedara registrado dependía de que el modelo se
+#   acordara de pedir la tool.
+# - `search_incident_by_category`: estaba bindeada y el prompt de recomendación nunca la
+#   pedía. Seguía ofreciéndose al modelo en cada llamada por inercia.
 llm_bind_tools = llm.bind_tools([
-    search_incident_by_category,
     search_knowledge_base_rag,
     search_similar_incidents_rag,
 ])

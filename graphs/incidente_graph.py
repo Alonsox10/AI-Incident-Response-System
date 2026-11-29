@@ -2,7 +2,6 @@ from langgraph.graph import StateGraph, END
 from state.state import IncidentState
 from langgraph.prebuilt import ToolNode
 from agents.recomendation_agent import recomendation_agent
-from tools.incidente_tools import search_incident_by_category
 from tools.rag_tools import search_knowledge_base_rag, search_similar_incidents_rag
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from dotenv import load_dotenv
@@ -41,9 +40,10 @@ graph.add_node("classifier", medir_nodo("classifier", classifier_agent))
 graph.add_node("recommendation", medir_nodo("recommendation", recomendation_agent))
 graph.add_node("faq", medir_nodo("faq", faq_agent))
 
-# El ToolNode ahora incluye las dos herramientas RAG junto a las herramientas originales
+# El ToolNode despacha exactamente lo que está bindeado en `models/llm.py`. Si las dos
+# listas se desincronizan, el modelo puede pedir una tool que el nodo no sabe ejecutar
+# (error en ejecución) o el nodo carga tools que nadie va a pedir (tokens de más).
 all_tools = [
-    search_incident_by_category,
     search_knowledge_base_rag,
     search_similar_incidents_rag,
 ]

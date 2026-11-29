@@ -117,7 +117,9 @@ async def test_ya_no_existe_la_tool_de_registro():
 
     assert not hasattr(mod, "insert_incident")
     bindeadas = {t["function"]["name"] for t in llm_bind_tools.kwargs["tools"]}
-    assert "insert_incident" not in bindeadas
+    # Y solo las dos de RAG siguen bindeadas: cada tool ofrecida se paga en tokens de
+    # definición en cada llamada, haya hecho falta o no.
+    assert bindeadas == {"search_knowledge_base_rag", "search_similar_incidents_rag"}
 
 
 # ---------------------------------------------------------------------------

@@ -20,11 +20,12 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 COPY requirements.txt .
-# `win32_setctime` es una dependencia de loguru solo para Windows y no instala en
-# Linux. La tarea 7 de la Fase 3 separa runtime de desarrollo en un requirements.in
-# compilado, y con eso este grep desaparece.
-RUN grep -v "win32" requirements.txt > /tmp/requirements-linux.txt && \
-    pip install --no-cache-dir -r /tmp/requirements-linux.txt
+# Sin filtros ni temporales: `requirements.txt` trae solo dependencias de runtime y la
+# única específica de Windows (`win32_setctime`, de loguru) lleva su marcador de entorno,
+# así que pip la ignora en Linux. Antes hacía falta un `grep -v win32` a un archivo
+# intermedio, que ocultaba el motivo real y se habría llevado por delante cualquier otro
+# paquete con "win32" en el nombre.
+RUN pip install --no-cache-dir -r requirements.txt
 
 # ─── Etapa 2: runtime ─────────────────────────────────────────────────────────
 FROM python:3.12-slim

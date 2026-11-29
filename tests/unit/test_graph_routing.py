@@ -158,3 +158,17 @@ def test_todos_los_destinos_de_la_tabla_estan_declarados_en_el_grafo():
     """Una transición a un nodo que el grafo no sabe enrutar revienta en ejecución."""
     for destino in set(TRANSICIONES_POR_ESTADO.values()):
         assert destino in ig.routes
+
+
+def test_el_toolnode_despacha_exactamente_lo_que_esta_bindeado():
+    """
+    Dos listas que tienen que coincidir y viven en archivos distintos
+    (`models/llm.py` y `graphs/incidente_graph.py`). Si el bind tiene una tool que el
+    nodo no carga, el grafo revienta en ejecución al pedirla; si el nodo carga una que
+    nadie bindea, son tokens y código muerto.
+    """
+    from models.llm import llm_bind_tools
+
+    bindeadas = {t["function"]["name"] for t in llm_bind_tools.kwargs["tools"]}
+    en_el_nodo = {t.name for t in ig.all_tools}
+    assert bindeadas == en_el_nodo
