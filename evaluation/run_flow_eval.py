@@ -28,6 +28,15 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from dotenv import load_dotenv
 load_dotenv(override=True)
 
+# Importar `database.db` acá arriba no es decorativo: ese módulo fija la política del
+# event loop para Windows al importarse, y psycopg no puede trabajar en modo asíncrono
+# sobre el ProactorEventLoop. El grafo se importa dentro de `main()` —ya con el loop
+# creado—, así que si este import no estuviera, la política se fijaría tarde y el pool
+# moriría con `PoolTimeout: pool initialization incomplete` tras diez segundos de
+# `InterfaceError` por conexión. Falla en Windows y no en Linux, que es donde corre el
+# contenedor: por eso el síntoma aparece solo en la máquina de desarrollo.
+import database.db  # noqa: F401
+
 import uuid
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
 
@@ -54,6 +63,12 @@ class Traza:
         self.rag_kb_sims = None
         self.rag_kb_hashes = None
         self.nodos = []
+        # Tools pedidas por el agente de recomendación, capturadas del delta de cada
+        # nodo mientras el grafo corre. No se pueden leer del estado final: desde la
+        # poda de la fase 3 el tráfico de herramientas se descarta en cuanto la
+        # respuesta está sintetizada, así que el checkpoint ya no es evidencia de que
+        # las tools se ejecutaron.
+        self.tools_llamadas = []
 
 
 TRAZA = Traza()
@@ -132,6 +147,9 @@ async def ejecutar_caso(app, case: dict) -> dict:
             for nodo, delta in update.items():
                 TRAZA.nodos.append(nodo)
                 if isinstance(delta, dict):
+                    for m in delta.get("messages") or []:
+                        if isinstance(m, AIMessage) and getattr(m, "tool_calls", None):
+                            TRAZA.tools_llamadas.extend(tc["name"] for tc in m.tool_calls)
                     estado_final.update(delta)
     except Exception as e:
         error = str(e)
@@ -150,12 +168,8 @@ async def ejecutar_caso(app, case: dict) -> dict:
         else:
             faq_branch = "baja_confianza"
 
-    # Tools solicitadas por el agente de recomendación
-    tools_llamadas = []
-    mensajes = (await app.aget_state(config)).values.get("messages", [])
-    for m in mensajes:
-        if isinstance(m, AIMessage) and m.tool_calls:
-            tools_llamadas.extend(tc["name"] for tc in m.tool_calls)
+    # Tools solicitadas por el agente de recomendación, observadas al vuelo
+    tools_llamadas = TRAZA.tools_llamadas
 
     return {
         "ruta": ruta,

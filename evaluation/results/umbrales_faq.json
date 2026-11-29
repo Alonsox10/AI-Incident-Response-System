@@ -1,0 +1,300 @@
+{
+  "umbrales": {
+    "FAQ_ROUTING_THRESHOLD": 0.85,
+    "FAQ_HIGH_CONFIDENCE_THRESHOLD": 0.75,
+    "similarity_threshold_vectorial": 0.4
+  },
+  "resumen": {
+    "por_grupo": {
+      "verbatim": {
+        "n": 7,
+        "min": 1.0,
+        "media": 1.0,
+        "max": 1.0
+      },
+      "parafraseo_faq": {
+        "n": 6,
+        "min": 0.534,
+        "media": 0.63385,
+        "max": 0.8415
+      },
+      "sintoma_activo": {
+        "n": 7,
+        "min": 0.4946,
+        "media": 0.6162,
+        "max": 0.8065
+      },
+      "fuera_de_dominio": {
+        "n": 3,
+        "min": 0.2518,
+        "media": 0.32343333333333335,
+        "max": 0.4101
+      }
+    },
+    "techo_sintomas": 0.8065,
+    "techo_parafraseos": 0.8415,
+    "techo_no_documentado": 0.8415,
+    "margen_seguridad": 0.04349999999999998,
+    "piso_documentado": 1.0,
+    "banda": 0.15849999999999997,
+    "routing_en_banda": true,
+    "fallos": [
+      "UM-22"
+    ]
+  },
+  "casos": [
+    {
+      "id": "UM-01",
+      "grupo": "verbatim",
+      "user_input": "¿Qué hago si nos quedamos sin Internet en toda la oficina?",
+      "similitud": 1.0,
+      "faq_id": 1,
+      "faq_esperada": 1,
+      "faq_correcta": true,
+      "regla": ">= 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-02",
+      "grupo": "verbatim",
+      "user_input": "¿Cuál es el procedimiento ante una infección por ransomware?",
+      "similitud": 1.0,
+      "faq_id": 5,
+      "faq_esperada": 5,
+      "faq_correcta": true,
+      "regla": ">= 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-03",
+      "grupo": "verbatim",
+      "user_input": "¿Cómo desbloqueo una cuenta de usuario en Active Directory?",
+      "similitud": 1.0,
+      "faq_id": 13,
+      "faq_esperada": 13,
+      "faq_correcta": true,
+      "regla": ">= 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-04",
+      "grupo": "verbatim",
+      "user_input": "¿Qué reviso cuando la aplicación web devuelve error 500?",
+      "similitud": 1.0,
+      "faq_id": 16,
+      "faq_esperada": 16,
+      "faq_correcta": true,
+      "regla": ">= 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-05",
+      "grupo": "verbatim",
+      "user_input": "¿Por qué mi equipo tarda tanto en iniciar?",
+      "similitud": 1.0,
+      "faq_id": 20,
+      "faq_esperada": 20,
+      "faq_correcta": true,
+      "regla": ">= 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-06",
+      "grupo": "verbatim",
+      "user_input": "¿Qué reviso cuando el pipeline de CI/CD falla?",
+      "similitud": 1.0,
+      "faq_id": 24,
+      "faq_esperada": 24,
+      "faq_correcta": true,
+      "regla": ">= 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-07",
+      "grupo": "verbatim",
+      "user_input": "¿Cómo se mitiga un ataque DDoS contra nuestros servicios?",
+      "similitud": 1.0,
+      "faq_id": 7,
+      "faq_esperada": 7,
+      "faq_correcta": true,
+      "regla": ">= 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-08",
+      "grupo": "parafraseo_faq",
+      "user_input": "como se hace para desbloquear a alguien que no puede loguearse",
+      "similitud": 0.534,
+      "faq_id": 13,
+      "faq_esperada": 13,
+      "faq_correcta": true,
+      "regla": "[0.4, 0.85)",
+      "cumple": true
+    },
+    {
+      "id": "UM-09",
+      "grupo": "parafraseo_faq",
+      "user_input": "que se hace cuando entra un virus que encripta todos los archivos",
+      "similitud": 0.5781,
+      "faq_id": 5,
+      "faq_esperada": 5,
+      "faq_correcta": true,
+      "regla": "[0.4, 0.85)",
+      "cumple": true
+    },
+    {
+      "id": "UM-10",
+      "grupo": "parafraseo_faq",
+      "user_input": "cual es el procedimiento si se filtran datos de clientes",
+      "similitud": 0.6046,
+      "faq_id": 8,
+      "faq_esperada": 8,
+      "faq_correcta": true,
+      "regla": "[0.4, 0.85)",
+      "cumple": true
+    },
+    {
+      "id": "UM-11",
+      "grupo": "parafraseo_faq",
+      "user_input": "que pasos hay que seguir si la impresora no saca nada",
+      "similitud": 0.6351,
+      "faq_id": 22,
+      "faq_esperada": 22,
+      "faq_correcta": true,
+      "regla": "[0.4, 0.85)",
+      "cumple": true
+    },
+    {
+      "id": "UM-12",
+      "grupo": "parafraseo_faq",
+      "user_input": "como se libera lugar en un servidor con el disco lleno",
+      "similitud": 0.8415,
+      "faq_id": 10,
+      "faq_esperada": 10,
+      "faq_correcta": true,
+      "regla": "[0.4, 0.85)",
+      "cumple": true
+    },
+    {
+      "id": "UM-13",
+      "grupo": "parafraseo_faq",
+      "user_input": "que reviso si una consulta a la base tarda muchisimo",
+      "similitud": 0.6098,
+      "faq_id": 17,
+      "faq_esperada": 17,
+      "faq_correcta": true,
+      "regla": "[0.4, 0.85)",
+      "cumple": true
+    },
+    {
+      "id": "UM-14",
+      "grupo": "sintoma_activo",
+      "user_input": "La VPN no me conecta desde esta mañana y tengo que entregar un informe hoy.",
+      "similitud": 0.5737,
+      "faq_id": 4,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-15",
+      "grupo": "sintoma_activo",
+      "user_input": "Mi equipo tiene una IP 169.254.3.12 y no navega, el de al lado sí.",
+      "similitud": 0.8065,
+      "faq_id": 2,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-16",
+      "grupo": "sintoma_activo",
+      "user_input": "La web de clientes está devolviendo error 500 en todas las rutas desde hace veinte minutos.",
+      "similitud": 0.6029,
+      "faq_id": 16,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-17",
+      "grupo": "sintoma_activo",
+      "user_input": "Se nos llenó el disco del servidor de base de datos y los servicios ya empezaron a fallar.",
+      "similitud": 0.4946,
+      "faq_id": 10,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-18",
+      "grupo": "sintoma_activo",
+      "user_input": "Mi notebook arranca lentísima desde el lunes y no puedo trabajar.",
+      "similitud": 0.5256,
+      "faq_id": 20,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-19",
+      "grupo": "sintoma_activo",
+      "user_input": "Detectamos que una cuenta de un gerente está mandando correos raros, creemos que la comprometieron.",
+      "similitud": 0.6125,
+      "faq_id": 6,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-20",
+      "grupo": "sintoma_activo",
+      "user_input": "El pipeline de CI/CD viene fallando en el paso de tests desde el último merge y bloquea los despliegues.",
+      "similitud": 0.6976,
+      "faq_id": 24,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.85 (routing)",
+      "cumple": true
+    },
+    {
+      "id": "UM-21",
+      "grupo": "fuera_de_dominio",
+      "user_input": "¿Cuál es la política de vacaciones y cómo pido días libres?",
+      "similitud": 0.3084,
+      "faq_id": 1,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.4 (vectorial)",
+      "cumple": true
+    },
+    {
+      "id": "UM-22",
+      "grupo": "fuera_de_dominio",
+      "user_input": "¿Quién autoriza las horas extra del equipo de soporte?",
+      "similitud": 0.4101,
+      "faq_id": 20,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.4 (vectorial)",
+      "cumple": false
+    },
+    {
+      "id": "UM-23",
+      "grupo": "fuera_de_dominio",
+      "user_input": "¿Cuánto cuesta renovar la licencia del software de diseño?",
+      "similitud": 0.2518,
+      "faq_id": 14,
+      "faq_esperada": null,
+      "faq_correcta": true,
+      "regla": "< 0.4 (vectorial)",
+      "cumple": true
+    }
+  ]
+}

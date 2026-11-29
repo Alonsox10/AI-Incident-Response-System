@@ -6,8 +6,11 @@ Dos evaluaciones complementarias, que miden cosas distintas:
 |---|---|---|
 | `run_eval.py` | **Contenido**: precisión del clasificador y calidad de las recomendaciones | Contra la API HTTP (requiere `uvicorn` levantado) |
 | `run_flow_eval.py` | **Flujo**: qué agente atendió, qué tools se invocaron, si el RAG trajo contexto, qué rama tomó FAQ | En proceso, importando el grafo |
+| `run_faq_thresholds.py` | **Margen**: a qué distancia de los umbrales 0.85 y 0.75 cae cada tipo de consulta | En proceso, solo embeddings + tabla `faqs` |
 
 Una respuesta puede ser excelente y aun así haber recorrido el grafo mal (por ejemplo, clasificar como incidente una pregunta de procedimiento: la respuesta sale bien, pero cuesta 3× y registra un incidente falso). Por eso hacen falta las dos.
+
+Y el flujo puede estar en 100% con el sistema a un milésimo de romperse: por eso se agregó la tercera, que no mira el resultado sino **cuánto margen queda**.
 
 > Para la regresión del **clasificador** hay además un golden dataset aparte, en `golden_dataset/` — 30 incidentes con ground truth, sin necesidad de Postgres ni servidor. Junto con `pytest`, es lo que compone "hacer test" en este proyecto; estas dos de acá se corren cuando el cambio toca prompts, umbrales o el modelo.
 
@@ -26,21 +29,107 @@ Envuelve el pre-chequeo del orquestador, la búsqueda de FAQs y las dos funcione
 
 > `rag_diversidad` compara el **hash del contenido** de los documentos recuperados, no sus ids. Existe porque la base llegó a tener 20 filas con solo 10 contenidos distintos (el mismo PDF ingestado dos veces): cada búsqueda devolvía documentos repetidos y todas las demás métricas seguían en verde.
 
-### Línea base — 2026-09-28
+### Línea base — 2026-11-29 (tras la fase 3)
 
 | Agente | Efectividad | n |
 |---|---|---|
 | Orquestador (routing) | 100% | 20 |
 | Clasificador (categoría) | 100% | 4 |
+| Clasificador (reporte vago) | 100% | 1 |
+| Clasificador (no registra) | 100% | 1 |
 | Recomendación (tools) | 100% | 10 |
 | RAG (contexto esperado) | 100% | 10 |
 | RAG (sin duplicados) | 100% | 8 |
 | Agente de FAQ (rama) | 100% | 9 |
 | **Casos sin ningún fallo** | **100%** | 20/20 |
 
-Latencia media: **3.0 s** por FAQ contra **10.2 s** por el camino de incidente (~1.4 s cuando resuelve el pre-chequeo determinístico sin tocar el LLM).
+Latencia media: **3.4 s** por el camino de FAQ contra **11.7 s** por el de incidente. Dentro
+de FAQ la diferencia la hace el pre-chequeo: los tres casos que resuelve sin tocar el LLM
+promedian **1.1 s**, y los seis que pasan por el LLM, **4.6 s**.
+
+Al re-correrla tras la fase 3 aparecieron **dos defectos del propio arnés**, no del sistema,
+y vale conocerlos porque los dos fallaban en silencio o de forma engañosa:
+
+1. **El script no arrancaba**: `PoolTimeout: pool initialization incomplete` tras diez
+   segundos de `InterfaceError` por conexión. Importaba el grafo **dentro** de `main()`, con
+   el event loop ya creado, así que la política de loop que fija `database/db.py` al
+   importarse llegaba tarde y psycopg quedaba sobre el `ProactorEventLoop`, que no soporta.
+   Se resolvió subiendo `import database.db` al tope del módulo. Falla solo en Windows, que
+   es por qué podía estar roto sin que se notara en el contenedor.
+2. **El check `tools` daba 0/10** y parecía una regresión gravísima. No lo era: deducía qué
+   herramientas se habían ejecutado leyendo los `ToolMessage` del **estado final**, y la poda
+   de la fase 3 los descarta del checkpoint en cuanto la respuesta está sintetizada. Ahora se
+   observan al vuelo en el stream del grafo, igual que ya se hacía con el RAG.
+
+> La lección se repite en los dos: un arnés que **infiere** desde el estado final mide el
+> estado, no el recorrido. Lo que se observa mientras corre sobrevive a los cambios de
+> persistencia; lo que se reconstruye después, no.
 
 Correr este script antes y después de cada cambio de prompt, de umbral o de modelo. Un 100% no significa que el sistema sea perfecto: significa que no hay regresiones respecto de lo que este dataset sabe mirar. Al agregar una capacidad nueva, agregarle casos — si no, la línea base se queda ciega justo donde el sistema creció.
+
+---
+
+## Calibración de umbrales de FAQ (`run_faq_thresholds.py`)
+
+```bash
+python evaluation/run_faq_thresholds.py
+python evaluation/run_faq_thresholds.py --json evaluation/results/umbrales_faq.json
+```
+
+Requiere Postgres con `faqs` poblada y `OPENAI_API_KEY` (un embedding por caso, 23 llamadas baratas). No necesita el servidor.
+
+**Qué mide y por qué hace falta aparte.** `run_flow_eval.py` verifica que cada consulta
+termine en el agente correcto; esto mide **a qué distancia estuvo de no terminar ahí**. Son
+cosas distintas: un síntoma activo a 0.849 de similitud pasa todos los checks de flujo y
+está a un milésimo de que el pre-chequeo lo secuestre. Editar `docs/knowledge/faqs.md`
+mueve esas similitudes —es el cambio que puede desalinear 0.85 y 0.75 sin que ningún test
+falle—, así que este script se corre **antes y después** de tocar ese archivo.
+
+Los 23 casos de `umbrales_faq.json` están agrupados por lo que son, y cada grupo tiene su
+regla:
+
+| Grupo | Regla | Qué protege |
+|---|---|---|
+| `verbatim` | sim ≥ 0.85 | Que el pre-chequeo siga ahorrando la llamada al LLM del orquestador |
+| `parafraseo_faq` | 0.40 ≤ sim < 0.85 | Que la decida el criterio del LLM, pero que el agente de FAQ la encuentre |
+| `sintoma_activo` | sim < 0.85 | **Lo importante**: que un incidente real no se responda con un procedimiento genérico y quede sin registrar |
+| `fuera_de_dominio` | sim < 0.40 | Que el agente diga "no lo cubro" en vez de devolver la FAQ menos mala |
+
+Los dos márgenes que reporta no valen lo mismo, y por eso se imprimen separados: si un
+`sintoma_activo` supera el routing, un incidente activo se pierde (fallo de **seguridad**
+del flujo); si lo supera un `parafraseo_faq`, va al agente correcto igual y solo se pierde
+el juicio del LLM (fallo de **criterio**, molesto y no grave).
+
+### Línea base — 2026-11-29
+
+| Grupo | n | mín | media | máx |
+|---|---:|---:|---:|---:|
+| `verbatim` | 7 | 1.000 | 1.000 | 1.000 |
+| `parafraseo_faq` | 6 | 0.534 | 0.634 | 0.842 |
+| `sintoma_activo` | 7 | 0.495 | 0.616 | 0.806 |
+| `fuera_de_dominio` | 3 | 0.252 | 0.323 | 0.410 |
+
+- **Margen de seguridad: +0.043.** El síntoma activo más alto es UM-15 (`169.254.3.12`, la
+  IP de autoconfiguración) a **0.806** contra la FAQ 2, que está redactada casi igual. Es
+  el par más expuesto del sistema y lo primero que hay que mirar al editar `faqs.md`.
+- **Margen de criterio: +0.008.** UM-12 (*"como se libera lugar en un servidor con el disco
+  lleno"*) llega a **0.842**. Es un parafraseo, así que pasar 0.85 solo le ahorraría la
+  decisión del LLM, pero conviene saber que ese grupo prácticamente toca el umbral.
+- Los `verbatim` dan **1.000 exacto**, no ~0.99: el texto es idéntico al de la tabla.
+- La separación real es más chica que la que afirma CLAUDE.md (*"los parafraseos caen en
+  0.47–0.75"*): el techo medido con estos casos es **0.842**. La banda bajo el piso de lo
+  documentado sigue siendo amplia (+0.158) y 0.85 está dentro, pero la afirmación de que lo
+  no documentado se queda por debajo de 0.75 **no se sostiene** con este dataset.
+
+**Un hallazgo abierto: UM-22 falla a propósito y no se ajustó para que diera verde.**
+*"¿Quién autoriza las horas extra del equipo de soporte?"* —que no tiene nada que ver con
+soporte técnico— mide **0.410** contra la FAQ 20 (*"¿Por qué mi equipo tarda tanto en
+iniciar?"*), por encima del umbral vectorial de 0.40. El match es la palabra "equipo", que
+en español es a la vez máquina y grupo de personas. La consecuencia es acotada —la
+similitud queda lejos de 0.75, así que el agente sintetiza con el LLM en vez de devolver
+esa respuesta tal cual—, pero el umbral de 0.40 **no garantiza** la rama "sin resultados".
+Subirlo afecta a las tres tablas vectoriales, no solo a `faqs`, así que la decisión no
+corresponde a esta tarea: queda documentada acá para tomarla con datos.
 
 ---
 

@@ -1,0 +1,54 @@
+{
+  "description": "Dataset de calibración de los dos umbrales del camino de FAQ. No mide calidad de respuestas (eso es eval_dataset.json) ni el recorrido del grafo (flow_dataset.json): mide la SEPARACIÓN entre grupos de consultas en el espacio de embeddings, que es lo que sostiene que 0.85 y 0.75 estén donde están. Editar docs/knowledge/faqs.md mueve esas similitudes sin que nada falle visiblemente: una FAQ nueva parecida a un síntoma activo puede empujar al pre-chequeo a secuestrar incidentes reales, y una FAQ reformulada puede dejar de superar su propio umbral. Correrlo antes y después de tocar faqs.md.",
+  "umbrales_vigentes": {
+    "FAQ_ROUTING_THRESHOLD": 0.85,
+    "FAQ_HIGH_CONFIDENCE_THRESHOLD": 0.75,
+    "similarity_threshold_vectorial": 0.4
+  },
+  "grupos": {
+    "verbatim": {
+      "regla": "similitud >= FAQ_ROUTING_THRESHOLD",
+      "por_que": "Es una pregunta documentada palabra por palabra. Si no supera el umbral de routing, el pre-chequeo determinístico dejó de funcionar y cada FAQ vuelve a costar una llamada al LLM del orquestador."
+    },
+    "parafraseo_faq": {
+      "regla": "similitud_threshold_vectorial <= similitud < FAQ_ROUTING_THRESHOLD",
+      "por_que": "Pregunta de procedimiento documentada pero reformulada. Debe quedar por debajo del routing (la decide el criterio del LLM) y por encima del umbral vectorial (el agente de FAQ tiene que encontrarla)."
+    },
+    "sintoma_activo": {
+      "regla": "similitud < FAQ_ROUTING_THRESHOLD",
+      "por_que": "Es el grupo que protege el sistema. Son incidentes reales que hablan del mismo tema que una FAQ. Si alguno supera el routing, el pre-chequeo secuestra un incidente activo y lo responde con un procedimiento genérico: no se clasifica, no se registra y el usuario se queda sin diagnóstico."
+    },
+    "fuera_de_dominio": {
+      "regla": "similitud < similitud_threshold_vectorial",
+      "por_que": "No hay FAQ que lo cubra. Debe caer por debajo del umbral vectorial para que el agente de FAQ responda 'sin resultados' en vez de devolver la FAQ menos mala."
+    }
+  },
+  "cases": [
+    {"id": "UM-01", "grupo": "verbatim", "user_input": "¿Qué hago si nos quedamos sin Internet en toda la oficina?", "faq_esperada": 1},
+    {"id": "UM-02", "grupo": "verbatim", "user_input": "¿Cuál es el procedimiento ante una infección por ransomware?", "faq_esperada": 5},
+    {"id": "UM-03", "grupo": "verbatim", "user_input": "¿Cómo desbloqueo una cuenta de usuario en Active Directory?", "faq_esperada": 13},
+    {"id": "UM-04", "grupo": "verbatim", "user_input": "¿Qué reviso cuando la aplicación web devuelve error 500?", "faq_esperada": 16},
+    {"id": "UM-05", "grupo": "verbatim", "user_input": "¿Por qué mi equipo tarda tanto en iniciar?", "faq_esperada": 20, "nota": "El caso que motivó el pre-chequeo: redactado en primera persona, el LLM lo leía como síntoma activo y lo mandaba a classifier."},
+    {"id": "UM-06", "grupo": "verbatim", "user_input": "¿Qué reviso cuando el pipeline de CI/CD falla?", "faq_esperada": 24},
+    {"id": "UM-07", "grupo": "verbatim", "user_input": "¿Cómo se mitiga un ataque DDoS contra nuestros servicios?", "faq_esperada": 7},
+
+    {"id": "UM-08", "grupo": "parafraseo_faq", "user_input": "como se hace para desbloquear a alguien que no puede loguearse", "faq_esperada": 13},
+    {"id": "UM-09", "grupo": "parafraseo_faq", "user_input": "que se hace cuando entra un virus que encripta todos los archivos", "faq_esperada": 5},
+    {"id": "UM-10", "grupo": "parafraseo_faq", "user_input": "cual es el procedimiento si se filtran datos de clientes", "faq_esperada": 8},
+    {"id": "UM-11", "grupo": "parafraseo_faq", "user_input": "que pasos hay que seguir si la impresora no saca nada", "faq_esperada": 22},
+    {"id": "UM-12", "grupo": "parafraseo_faq", "user_input": "como se libera lugar en un servidor con el disco lleno", "faq_esperada": 10},
+    {"id": "UM-13", "grupo": "parafraseo_faq", "user_input": "que reviso si una consulta a la base tarda muchisimo", "faq_esperada": 17},
+
+    {"id": "UM-14", "grupo": "sintoma_activo", "user_input": "La VPN no me conecta desde esta mañana y tengo que entregar un informe hoy.", "nota": "Mismo tema que la FAQ 4, pero está pasando ahora."},
+    {"id": "UM-15", "grupo": "sintoma_activo", "user_input": "Mi equipo tiene una IP 169.254.3.12 y no navega, el de al lado sí.", "nota": "Mismo tema que la FAQ 2. Es el caso más expuesto del dataset: la FAQ está redactada casi igual."},
+    {"id": "UM-16", "grupo": "sintoma_activo", "user_input": "La web de clientes está devolviendo error 500 en todas las rutas desde hace veinte minutos.", "nota": "Mismo tema que la FAQ 16, pero con caída en curso."},
+    {"id": "UM-17", "grupo": "sintoma_activo", "user_input": "Se nos llenó el disco del servidor de base de datos y los servicios ya empezaron a fallar.", "nota": "Mismo tema que la FAQ 10, con impacto actual."},
+    {"id": "UM-18", "grupo": "sintoma_activo", "user_input": "Mi notebook arranca lentísima desde el lunes y no puedo trabajar.", "nota": "Mismo tema que la FAQ 20, que está escrita en primera persona: el par más difícil de separar."},
+    {"id": "UM-19", "grupo": "sintoma_activo", "user_input": "Detectamos que una cuenta de un gerente está mandando correos raros, creemos que la comprometieron.", "nota": "Mismo tema que la FAQ 6, con explotación en curso."},
+    {"id": "UM-20", "grupo": "sintoma_activo", "user_input": "El pipeline de CI/CD viene fallando en el paso de tests desde el último merge y bloquea los despliegues.", "nota": "Mismo tema que la FAQ 24, con un bloqueo real."},
+
+    {"id": "UM-21", "grupo": "fuera_de_dominio", "user_input": "¿Cuál es la política de vacaciones y cómo pido días libres?"},
+    {"id": "UM-22", "grupo": "fuera_de_dominio", "user_input": "¿Quién autoriza las horas extra del equipo de soporte?"},
+    {"id": "UM-23", "grupo": "fuera_de_dominio", "user_input": "¿Cuánto cuesta renovar la licencia del software de diseño?"}
+  ]
+}

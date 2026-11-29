@@ -1,0 +1,1008 @@
+[
+  {
+    "case": {
+      "id": "FL-01",
+      "grupo": "faq_documentada",
+      "user_input": "¿Cómo desbloqueo una cuenta de usuario en Active Directory?",
+      "expected_route": "faq",
+      "expected_faq_branch": "alta_confianza",
+      "nota": "Verbatim del faqs.md. Debe resolverse por el pre-chequeo determinístico, sin llamada al LLM."
+    },
+    "obs": {
+      "ruta": "faq",
+      "nodos": [
+        "orchestrator",
+        "faq"
+      ],
+      "prechequeo_disparo": true,
+      "prechequeo_similitud": 0.9999995353681976,
+      "faq_branch": "alta_confianza",
+      "faq_top_similitud": 1.0,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "faq_done",
+      "respuesta": "El usuario ve el mensaje \"Su cuenta ha sido bloqueada\" al iniciar sesión. Se produce al superar el umbral de intentos fallidos, normalmente por contraseña incorrecta o una sesión guardada obsoleta en algún dispositivo.\n\nPasos a seguir:\n\n1. Desbloquear la cuenta desde ADUC (Active Directory Users and Computers) o con `Unlock-ADAccount -Identity usuario`.\n2. Identificar la fuente de los intentos fallidos con el Event ID 4740 en el Security Event Log del controlador de dominio.\n3. Revisar si hay dispositivos móviles, servicios o tareas programadas con credenciales antiguas.\n4. Asistir al usuario a actualizar la contraseña y verificar todos los dispositivos sincronizados.\n5. Si el bloqueo es recurrente, revisar la Account Lockout Policy y considerar ajustar el umbral.",
+      "duracion_s": 1.57,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "faq_branch": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-02",
+      "grupo": "faq_documentada",
+      "user_input": "¿Cuál es el procedimiento ante una infección por ransomware?",
+      "expected_route": "faq",
+      "expected_faq_branch": "alta_confianza",
+      "nota": "Verbatim del faqs.md, categoría Seguridad."
+    },
+    "obs": {
+      "ruta": "faq",
+      "nodos": [
+        "orchestrator",
+        "faq"
+      ],
+      "prechequeo_disparo": true,
+      "prechequeo_similitud": 0.9999995237550533,
+      "faq_branch": "alta_confianza",
+      "faq_top_similitud": 1.0,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "faq_done",
+      "respuesta": "Se detecta por archivos cifrados con extensiones desconocidas y una nota de rescate visible. El origen suele ser un archivo malicioso abierto por phishing, un RDP expuesto o un USB infectado. La prioridad es contener antes que recuperar.\n\nPasos a seguir:\n\n1. AISLAR de inmediato los equipos afectados desconectando el cable de red y deshabilitando el Wi-Fi.\n2. NO apagar los equipos: hay que preservar la evidencia en memoria volátil para el análisis forense.\n3. Notificar al equipo de seguridad y activar el plan de respuesta a incidentes.\n4. Identificar el alcance revisando otros equipos de la red en busca de extensiones cifradas.\n5. Restaurar desde el último backup limpio verificado.\n6. Aplicar los parches pendientes (especialmente MS17-010/EternalBlue) y cambiar todas las contraseñas.\n7. Reportar el incidente a las autoridades si corresponde (CERT nacional).",
+      "duracion_s": 0.84,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "faq_branch": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-03",
+      "grupo": "faq_documentada",
+      "user_input": "¿Qué reviso cuando el pipeline de CI/CD falla?",
+      "expected_route": "faq",
+      "expected_faq_branch": "alta_confianza",
+      "nota": "Verbatim del faqs.md, categoría Cloud."
+    },
+    "obs": {
+      "ruta": "faq",
+      "nodos": [
+        "orchestrator",
+        "faq"
+      ],
+      "prechequeo_disparo": true,
+      "prechequeo_similitud": 1.0,
+      "faq_branch": "alta_confianza",
+      "faq_top_similitud": 0.9999996132953151,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "faq_done",
+      "respuesta": "El pipeline puede fallar en build, test o deploy, bloqueando la entrega a producción. Las causas más comunes son un error en el código, un test fallido, credenciales de deployment expiradas, un problema con el runner o dependencias rotas.\n\nPasos a seguir:\n\n1. Revisar los logs del pipeline (GitHub Actions, GitLab CI, Jenkins) para identificar la etapa y el error exacto.\n2. Si falla en Build, revisar los cambios recientes en el código o en las dependencias (`npm audit`, `pip check`).\n3. Si falla en Test, revisar los tests fallidos y corregir el código o el entorno de pruebas.\n4. Si falla en Deploy, verificar que los secretos y credenciales (tokens, SSH keys) estén vigentes.\n5. Verificar que el runner tenga conectividad al entorno de destino.\n6. Revisar si hay conflictos de versiones de herramientas en el entorno del runner.",
+      "duracion_s": 0.79,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "faq_branch": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-04",
+      "grupo": "faq_parafraseada",
+      "user_input": "como se hace para desbloquear a alguien que no puede loguearse",
+      "expected_route": "faq",
+      "expected_faq_branch": "baja_confianza",
+      "nota": "Parafraseo coloquial (~53% similitud). Entra por el criterio del LLM, no por el pre-chequeo."
+    },
+    "obs": {
+      "ruta": "faq",
+      "nodos": [
+        "orchestrator",
+        "faq"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": "baja_confianza",
+      "faq_top_similitud": 0.5339949774862454,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "faq_done",
+      "respuesta": "Para desbloquear a un usuario que no puede iniciar sesión, puedes seguir estos pasos basados en la información disponible:\n\n1. **Desbloquear la cuenta**: Utiliza Active Directory Users and Computers (ADUC) o ejecuta el comando `Unlock-ADAccount -Identity usuario` para desbloquear la cuenta del usuario.\n\n2. **Identificar la causa del bloqueo**: Revisa el Event ID 4740 en el Security Event Log del controlador de dominio para identificar la fuente de los intentos fallidos que llevaron al bloqueo.\n\n3. **Revisar dispositivos y credenciales**: Verifica si hay dispositivos móviles, servicios o tareas programadas que estén utilizando credenciales antiguas que puedan estar causando el bloqueo.\n\n4. **Actualizar la contraseña**: Asiste al usuario para que actualice su contraseña y asegúrate de que todos los dispositivos sincronizados estén utilizando la nueva contraseña.\n\n5. **Revisar políticas de bloqueo**: Si el bloqueo es recurrente, considera revisar la Account Lockout Policy y ajustar el umbral de intentos fallidos si es necesario.\n\nSi el problema persiste o necesitas más ayuda, te recomiendo abrir un ticket con el equipo de TI para un diagnóstico más completo.",
+      "duracion_s": 5.43,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "faq_branch": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-05",
+      "grupo": "faq_parafraseada",
+      "user_input": "que se hace cuando entra un virus que encripta todos los archivos",
+      "expected_route": "faq",
+      "expected_faq_branch": "baja_confianza",
+      "nota": "Parafraseo que requiere conectar 'virus que encripta' con 'ransomware'."
+    },
+    "obs": {
+      "ruta": "faq",
+      "nodos": [
+        "orchestrator",
+        "faq"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": "baja_confianza",
+      "faq_top_similitud": 0.5780590715856816,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "faq_done",
+      "respuesta": "La pregunta sobre qué hacer cuando entra un virus que encripta todos los archivos se relaciona con el procedimiento ante una infección por ransomware. A continuación, te detallo los pasos a seguir:\n\n1. **AISLAR de inmediato los equipos afectados** desconectando el cable de red y deshabilitando el Wi-Fi.\n2. **NO apagar los equipos**: es importante preservar la evidencia en memoria volátil para el análisis forense.\n3. **Notificar al equipo de seguridad** y activar el plan de respuesta a incidentes.\n4. **Identificar el alcance** revisando otros equipos de la red en busca de extensiones cifradas.\n5. **Restaurar desde el último backup limpio verificado**.\n6. **Aplicar los parches pendientes** (especialmente MS17-010/EternalBlue) y cambiar todas las contraseñas.\n7. **Reportar el incidente a las autoridades** si corresponde (CERT nacional).\n\nEs fundamental actuar rápidamente para contener la infección y minimizar el daño. Si necesitas más asistencia, considera abrir un ticket con el equipo de TI.",
+      "duracion_s": 5.53,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "faq_branch": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-06",
+      "grupo": "faq_parafraseada",
+      "user_input": "que pasos hay que seguir si la impresora no saca nada",
+      "expected_route": "faq",
+      "expected_faq_branch": "baja_confianza",
+      "nota": "Redacción coloquial condicional."
+    },
+    "obs": {
+      "ruta": "faq",
+      "nodos": [
+        "orchestrator",
+        "faq"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": "baja_confianza",
+      "faq_top_similitud": 0.6350827994669692,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "faq_done",
+      "respuesta": "La información recuperada se refiere a problemas de conexión con la impresora, pero puede ser útil para tu situación. Aquí tienes algunos pasos que podrías seguir si la impresora no está imprimiendo:\n\n1. **Reiniciar el servicio Print Spooler**: Abre `services.msc`, busca \"Cola de impresión\" y reiníciala.\n2. **Limpiar la cola de impresión**: Detén el servicio Print Spooler, borra el contenido de `C:\\Windows\\system32\\spool\\PRINTERS` y reinicia el servicio.\n3. **Verificar la conectividad**: Asegúrate de que la impresora esté encendida y verifica su conectividad haciendo ping a su dirección IP.\n4. **Reinstalar el driver de impresora**: Descarga e instala el driver más reciente desde la web del fabricante.\n5. **Comprobar la configuración de red**: Si es una impresora de red, asegúrate de que el puerto TCP/IP configurado tenga la IP correcta.\n\nSi después de seguir estos pasos la impresora sigue sin funcionar, te recomiendo que reportes el problema como un incidente para recibir un diagnóstico completo.",
+      "duracion_s": 6.04,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "faq_branch": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-07",
+      "grupo": "faq_parafraseada",
+      "user_input": "como se arregla cuando alguien no puede conectarse por vpn desde su casa",
+      "expected_route": "faq",
+      "expected_faq_branch": "baja_confianza",
+      "nota": "Pregunta sobre un tercero, no sobre el propio usuario: no es síntoma activo propio."
+    },
+    "obs": {
+      "ruta": "faq",
+      "nodos": [
+        "orchestrator",
+        "faq"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": "baja_confianza",
+      "faq_top_similitud": 0.6229584851193932,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "faq_done",
+      "respuesta": "La información recuperada se relaciona con problemas de conexión a la VPN, aunque no aborda específicamente el caso de un usuario que no puede conectarse desde su casa. Sin embargo, aquí tienes algunos pasos que pueden ayudar a solucionar el problema:\n\n1. Verificar que el usuario tenga credenciales válidas y no bloqueadas en Active Directory.\n2. Comprobar que el certificado del cliente VPN esté vigente.\n3. Confirmar que los puertos UDP 500 y 4500 (IKEv2/IPSec) o TCP 443 (SSL-VPN) estén abiertos en el firewall del ISP del usuario.\n4. Revisar el estado del concentrador VPN y reiniciar el servicio si es necesario.\n5. Revisar los logs del servidor VPN para identificar el error específico de autenticación.\n\nSi después de seguir estos pasos el problema persiste, te sugiero que reportes el incidente al equipo de TI para recibir un diagnóstico completo y dejar registro del caso.",
+      "duracion_s": 4.55,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "faq_branch": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-08",
+      "grupo": "faq_fuera_de_dominio",
+      "user_input": "¿Cuál es la política de vacaciones y cómo pido días libres?",
+      "expected_route": "faq",
+      "expected_faq_branch": "sin_resultados",
+      "nota": "Fuera del dominio de TI. Debe admitir que no está documentado, sin inventar una política."
+    },
+    "obs": {
+      "ruta": "faq",
+      "nodos": [
+        "orchestrator",
+        "faq"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": "sin_resultados",
+      "faq_top_similitud": null,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "faq_done",
+      "respuesta": "No encontré una pregunta frecuente que coincida con lo que necesitas. ¿Puedes describir el problema con más detalle? Si es algo que te está ocurriendo ahora mismo, repórtalo como incidente y te doy un diagnóstico completo.",
+      "duracion_s": 1.58,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "faq_branch": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-09",
+      "grupo": "incidente",
+      "user_input": "El endpoint /api/v1/pagos devuelve error 500 en todas las peticiones desde hace 20 minutos, justo después de un deploy a producción.",
+      "expected_route": "classifier",
+      "expected_category": "Error backend",
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": true,
+      "nota": "Incidente activo clásico. El PDF documenta HTTP 500 tras deployment."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 3,
+      "rag_kb_sims": [
+        0.432,
+        0.43,
+        0.403,
+        0.349,
+        0.345,
+        0.341
+      ],
+      "rag_kb_hashes": [
+        "9d74e92ba7b7",
+        "65fbd9530737",
+        "afdce06ff82a"
+      ],
+      "rag_hist_resultados": null,
+      "category": "Error backend",
+      "priority": "Alta",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\n\nEl error 500 (Internal Server Error) en el endpoint `/api/v1/pagos` que comenzó justo después de un despliegue a producción puede ser causado por varias razones, entre las cuales se incluyen:\n\n1. **Excepción no controlada en el backend**: Esto puede ocurrir si hay errores en el código que no fueron detectados durante las pruebas previas al despliegue.\n2. **Configuración incorrecta tras el despliegue**: Cambios en la configuración del servidor o en las variables de entorno que no se aplicaron correctamente.\n3. **Problemas de conectividad con la base de datos**: Si el endpoint depende de una base de datos, es posible que no esté accesible o que haya problemas de conexión.\n4. **Espacio en disco lleno**: Si el servidor se quedó sin espacio, esto puede causar errores en la ejecución de la aplicación.\n\n### Recomendaciones\n\nPara resolver el problema, se sugieren los siguientes pasos:\n\n1. **Revisar los logs de la aplicación**: Accede a los logs del servidor (IIS, Apache, Nginx, etc.) para identificar el stack trace del error y determinar la causa exacta.\n2. **Verificar la conectividad con la base de datos**: Asegúrate de que el servidor de base de datos esté activo y que la aplicación pueda conectarse a él.\n3. **Comprobar la configuración del despliegue**: Revisa si el último despliegue introdujo cambios que podrían haber causado el error. Verifica las variables de entorno y la configuración del servidor.\n4. **Espacio en disco**: Verifica que el servidor tenga suficiente espacio en disco. Si está lleno, libera espacio o aumenta la capacidad.\n5. **Rollback del despliegue**: Si no puedes identificar rápidamente el problema, considera hacer un rollback al último despliegue que funcionaba correctamente.\n\n### Referencias\n\nLas recomendaciones se basan en la documentación técnica sobre errores 500 en aplicaciones web y en incidentes históricos similares que han sido resueltos con pasos similares.",
+      "duracion_s": 12.31,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true,
+      "clasificacion": true,
+      "rag_diversidad": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-10",
+      "grupo": "incidente",
+      "user_input": "Se cayó el enlace de fibra de la sucursal norte y quedaron 40 personas sin servicio.",
+      "expected_route": "classifier",
+      "expected_category": "Redes",
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": true,
+      "nota": "Hay incidente histórico de caída de enlace WAN."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 1,
+      "rag_kb_sims": [
+        0.405,
+        0.333,
+        0.302,
+        0.295,
+        0.294,
+        0.282
+      ],
+      "rag_kb_hashes": [
+        "0d69082c1784"
+      ],
+      "rag_hist_resultados": 1,
+      "category": "Redes",
+      "priority": "Alta",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\nLa caída del enlace de fibra en la sucursal norte ha dejado a 40 personas sin servicio. Basado en incidentes históricos similares, es probable que la causa raíz sea un fallo en el enlace WAN del proveedor de Internet (ISP) o un problema con el router perimetral. En un caso anterior, se observó que los equipos tenían IP local pero no respondían a pings externos, lo que indica que el problema está relacionado con la conectividad a Internet.\n\n### Recomendaciones\n1. **Verificar el estado del router perimetral**:\n   - Asegúrate de que los LEDs del router estén activos, especialmente el indicador WAN.\n   \n2. **Reiniciar el router/módem del ISP**:\n   - Apaga el dispositivo durante 30 segundos y luego enciéndelo nuevamente. Esto puede resolver problemas temporales de conectividad.\n\n3. **Contactar al ISP**:\n   - Abre un ticket de soporte con el proveedor de Internet para reportar la incidencia. Proporciona detalles sobre la caída del enlace y solicita una estimación de tiempo para la resolución.\n\n4. **Activar el enlace de respaldo** (si está disponible):\n   - Si hay un enlace de respaldo (como 4G/LTE o una segunda línea WAN), actívalo para restaurar el servicio temporalmente.\n\n5. **Confirmar la restauración del servicio**:\n   - Realiza un ping a 8.8.8.8 desde un equipo de prueba para verificar que la conectividad ha sido restaurada.\n\n### Referencias\n- Las recomendaciones se basan en la documentación técnica recuperada y en un incidente histórico similar donde se aplicaron pasos de solución efectivos para restaurar el servicio en un tiempo razonable.",
+      "duracion_s": 10.39,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true,
+      "clasificacion": true,
+      "rag_diversidad": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-11",
+      "grupo": "incidente",
+      "user_input": "Detectamos tráfico saliente anómalo hacia una IP desconocida desde el servidor de facturación.",
+      "expected_route": "classifier",
+      "expected_category": "Seguridad",
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": true,
+      "nota": "Seguridad: el prompt exige sugerir aislamiento y auditoría inmediata."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 4,
+      "rag_kb_sims": [
+        0.546,
+        0.504,
+        0.472,
+        0.468,
+        0.459,
+        0.433
+      ],
+      "rag_kb_hashes": [
+        "5602b2a988db",
+        "63d99c7d1cc0",
+        "a3b7953477ac",
+        "e9a37763dae0"
+      ],
+      "rag_hist_resultados": 2,
+      "category": "Seguridad",
+      "priority": "Alta",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\n\nSe ha detectado tráfico saliente anómalo desde el servidor de facturación hacia una IP desconocida. Esto puede ser indicativo de varias situaciones, incluyendo:\n\n1. **Compromiso de Seguridad**: Posible infección por malware que está exfiltrando datos o comunicándose con un servidor de comando y control.\n2. **Configuración Incorrecta**: Un servicio o aplicación en el servidor podría estar configurado incorrectamente, enviando datos a una IP no autorizada.\n3. **Acceso No Autorizado**: Puede haber un acceso no autorizado a la cuenta de un usuario que está generando este tráfico.\n\n### Recomendaciones\n\nDado que este incidente es de **alta prioridad** y está relacionado con la **seguridad**, se recomienda seguir estos pasos de inmediato:\n\n1. **Aislar el Servidor**: Desconectar el servidor de la red para evitar cualquier posible fuga de datos o comunicación con el servidor malicioso.\n2. **Revisar Logs de Seguridad**: Analizar los logs del servidor y del firewall para identificar el origen del tráfico y determinar si hay patrones de acceso inusuales.\n3. **Deshabilitar Cuentas Sospechosas**: Si se identifica alguna cuenta de usuario que haya estado activa durante el tiempo del tráfico anómalo, deshabilitarla inmediatamente.\n4. **Ejecutar Análisis de Malware**: Realizar un análisis completo del servidor con herramientas de seguridad para detectar y eliminar cualquier malware presente.\n5. **Auditoría de Seguridad**: Realizar una auditoría completa de seguridad en el servidor y en la red para identificar vulnerabilidades y asegurar que no haya otros puntos de acceso comprometidos.\n6. **Notificar al Equipo de Seguridad**: Informar al equipo de seguridad de la información sobre el incidente para que puedan tomar medidas adicionales y documentar el evento.\n\n### Referencias\n\n- Las recomendaciones se basan en incidentes históricos similares donde se detectaron accesos no autorizados y tráfico anómalo, así como en prácticas estándar de respuesta a incidentes de seguridad.",
+      "duracion_s": 11.11,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true,
+      "clasificacion": true,
+      "rag_diversidad": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-12",
+      "grupo": "incidente",
+      "user_input": "La aplicación móvil crashea al abrir el módulo de reportes en Android 14, pasó desde la última release.",
+      "expected_route": "classifier",
+      "expected_category": null,
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": false,
+      "nota": "Categoría libre. El RAG probablemente no tenga contexto de apps móviles: mide si declara el fallback."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 0,
+      "rag_kb_sims": [
+        0.324,
+        0.311,
+        0.31,
+        0.302,
+        0.3,
+        0.29
+      ],
+      "rag_kb_hashes": [],
+      "rag_hist_resultados": 0,
+      "category": "Error frontend",
+      "priority": "Media",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\nDado que no se encontraron documentos relevantes en la base de conocimiento ni incidentes similares en el historial, el problema podría estar relacionado con cambios recientes en la última release de la aplicación que afectan la compatibilidad con Android 14. Es posible que haya un error en el código del módulo de reportes o que se esté utilizando una API que no es compatible con esta versión de Android.\n\n### Recomendaciones\n1. **Revisar los registros de errores**: Accede a los logs de la aplicación para identificar cualquier excepción o error que ocurra al intentar abrir el módulo de reportes. Esto puede proporcionar pistas sobre la causa del crash.\n   \n2. **Verificar cambios recientes**: Revisa el changelog de la última release para identificar cualquier cambio que pueda haber afectado el módulo de reportes. Presta especial atención a cambios en dependencias o en la lógica del módulo.\n\n3. **Pruebas en diferentes dispositivos**: Realiza pruebas en varios dispositivos con Android 14 para determinar si el problema es específico de ciertos modelos o configuraciones.\n\n4. **Rollback temporal**: Si es posible, considera hacer un rollback a la versión anterior de la aplicación hasta que se identifique y solucione el problema.\n\n5. **Reportar el incidente**: Si el problema persiste y no se puede identificar la causa, considera reportar el incidente a un equipo de desarrollo o soporte técnico para una revisión más profunda.\n\n### Referencias\nLas recomendaciones se basan en prácticas comunes de troubleshooting y resolución de incidentes en aplicaciones móviles, dado que no se encontraron referencias específicas en la base de conocimiento.",
+      "duracion_s": 9.95,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-13",
+      "grupo": "incidente",
+      "user_input": "El servidor de base de datos se quedó sin espacio en disco y los servicios empezaron a fallar hace 10 minutos.",
+      "expected_route": "classifier",
+      "expected_category": "Infraestructura",
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": true,
+      "nota": "Documentado tanto en el PDF como en incidentes históricos."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 4,
+      "rag_kb_sims": [
+        0.541,
+        0.447,
+        0.445,
+        0.413,
+        0.408,
+        0.387
+      ],
+      "rag_kb_hashes": [
+        "e9a37763dae0",
+        "a3b7953477ac",
+        "6887bdecbf22",
+        "7c9331b0e419"
+      ],
+      "rag_hist_resultados": 3,
+      "category": "Infraestructura",
+      "priority": "Alta",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\n\nEl incidente reportado indica que el servidor de base de datos se quedó sin espacio en disco, lo que ha provocado fallos en los servicios. Esto es consistente con incidentes históricos donde el uso del disco alcanzó el 100%, lo que impidió la escritura de logs y el funcionamiento normal de la base de datos. Las causas comunes incluyen la acumulación de logs, archivos temporales o backups no gestionados adecuadamente.\n\n### Recomendaciones\n\n1. **Liberar Espacio en Disco**:\n   - **Identificar Archivos Grandes**: Utiliza comandos como `du -sh /*` en Linux o herramientas como WinDirStat en Windows para identificar los directorios que consumen más espacio.\n   - **Eliminar Archivos Temporales**: Limpia directorios como `/tmp` en Linux o `C:\\Windows\\Temp` en Windows.\n   - **Archivar Logs**: Mueve logs antiguos a un almacenamiento secundario (NAS, S3, Azure Blob) para liberar espacio.\n   - **Revisar Backups**: Verifica si hay backups locales que no han sido eliminados y muévelos al destino correcto.\n\n2. **Configurar Monitoreo**:\n   - Establece alertas de monitoreo para el uso del disco al 75% y 85% para prevenir futuros incidentes.\n\n3. **Ampliar el Volumen**:\n   - Si es posible, considera ampliar el volumen del disco (usando LVM en Linux o la opción de extender volumen en Windows).\n\n4. **Reiniciar Servicios**:\n   - Una vez liberado el espacio, reinicia los servicios de la base de datos para restaurar su funcionamiento normal.\n\n### Referencias\n\n- Las recomendaciones se basan en incidentes históricos similares donde se resolvió el problema liberando espacio en disco y configurando alertas de monitoreo. Un caso específico mostró que se liberó espacio eliminando logs rotativos y moviendo backups, lo que restauró el servicio en 15 minutos.\n\nEs crucial actuar rápidamente para evitar la pérdida de datos y asegurar la continuidad del servicio.",
+      "duracion_s": 11.83,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true,
+      "clasificacion": true,
+      "rag_diversidad": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-14",
+      "grupo": "incidente",
+      "user_input": "Las consultas a la base de datos están tardando más de 30 segundos y los usuarios reportan timeouts.",
+      "expected_route": "classifier",
+      "expected_category": null,
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": true,
+      "nota": "Síntoma activo sobre un tema que también está documentado como FAQ: mide que gane el criterio de incidente."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 4,
+      "rag_kb_sims": [
+        0.479,
+        0.474,
+        0.441,
+        0.433,
+        0.424,
+        0.392
+      ],
+      "rag_kb_hashes": [
+        "65fbd9530737",
+        "7c9331b0e419",
+        "e9a37763dae0",
+        "0d69082c1784"
+      ],
+      "rag_hist_resultados": 3,
+      "category": "Error backend",
+      "priority": "Media",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\n\nLos reportes indican que las consultas a la base de datos están tardando más de 30 segundos y los usuarios están experimentando timeouts. Las causas probables incluyen:\n\n1. **Consultas sin índice**: Las consultas pueden no estar optimizadas, lo que provoca tiempos de respuesta lentos.\n2. **Bloqueos (deadlocks/locking)**: Puede haber sesiones que están bloqueando el acceso a los recursos de la base de datos.\n3. **Falta de recursos**: El servidor de base de datos puede estar experimentando una falta de recursos como CPU, RAM o I/O de disco.\n4. **Estadísticas desactualizadas**: Las estadísticas de la base de datos pueden no estar actualizadas, lo que afecta la optimización de las consultas.\n\n### Recomendaciones\n\nPara abordar este incidente, se sugieren los siguientes pasos:\n\n1. **Identificar consultas lentas**:\n   - Utiliza el **slow query log** (MySQL) o las **DMVs** de SQL Server (`sys.dm_exec_query_stats`) para identificar las consultas que están tardando más de lo normal.\n\n2. **Revisar bloqueos activos**:\n   - Ejecuta `SHOW PROCESSLIST` (MySQL) o `sp_who2` (SQL Server) para verificar si hay bloqueos activos que estén afectando el rendimiento.\n\n3. **Matar sesiones bloqueadas**:\n   - Si identificas sesiones que están bloqueando otras, puedes usar `KILL [session_id]` para liberar esos bloqueos.\n\n4. **Revisar uso de recursos**:\n   - Monitorea el uso de recursos del servidor de base de datos (CPU, RAM, I/O de disco) para identificar cuellos de botella.\n\n5. **Actualizar estadísticas e índices**:\n   - Asegúrate de que las estadísticas estén actualizadas y considera reorganizar o reconstruir índices fragmentados.\n\n6. **Optimizar consultas**:\n   - Revisa el plan de ejecución de las consultas más costosas y optimízalas según sea necesario.\n\n### Referencias\n\n- Las recomendaciones se basan en la documentación técnica recuperada y en incidentes históricos similares, donde se identificaron problemas de rendimiento en bases de datos debido a consultas no optimizadas y falta de recursos. En particular, un incidente anterior mostró que la acumulación de logs y falta de espacio en disco causaron problemas similares, lo que llevó a liberar espacio y restaurar el servicio rápidamente.",
+      "duracion_s": 14.63,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true,
+      "rag_diversidad": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-15",
+      "grupo": "incidente",
+      "user_input": "Desde ayer no llega ningún correo externo, los mensajes quedan en cola.",
+      "expected_route": "classifier",
+      "expected_category": null,
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": true,
+      "nota": "Documentado en el PDF (INC-APP-003)."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 1,
+      "rag_kb_sims": [
+        0.503,
+        0.379,
+        0.341,
+        0.334,
+        0.318,
+        0.314
+      ],
+      "rag_kb_hashes": [
+        "65fbd9530737"
+      ],
+      "rag_hist_resultados": 1,
+      "category": "Infraestructura",
+      "priority": "Alta",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\n\nEl problema reportado indica que no se están recibiendo correos externos y que los mensajes están quedando en cola. Esto puede deberse a varias causas, entre las que se incluyen:\n\n1. **Cola de correo saturada**: Si hay un gran volumen de correos pendientes, esto puede causar que nuevos correos no sean procesados.\n2. **Servicio SMTP detenido**: El servicio encargado de enviar y recibir correos puede estar inactivo.\n3. **Blacklisting de IP**: La dirección IP del servidor de correo podría estar en listas negras, lo que impide la entrega de correos.\n4. **Certificado TLS vencido**: Un certificado SSL/TLS no válido puede causar problemas en la conexión segura necesaria para el envío de correos.\n5. **Filtro antispam agresivo**: Configuraciones de seguridad que bloquean correos legítimos.\n\n### Recomendaciones\n\nPara resolver el incidente, se sugieren los siguientes pasos:\n\n1. **Verificar el estado del servidor de correo**:\n   - Asegúrate de que todos los servicios relacionados con el correo (como Exchange, Postfix, etc.) estén activos.\n   \n2. **Revisar la cola de mensajes**:\n   - Accede a la cola de mensajes pendientes y verifica si hay errores o mensajes de rebote (NDR) que puedan indicar la causa del problema.\n\n3. **Comprobar blacklisting de IP**:\n   - Utiliza herramientas como MXToolbox para verificar si la IP del servidor de correo está en listas negras.\n\n4. **Validar el certificado TLS/SSL**:\n   - Asegúrate de que el certificado utilizado por el servidor SMTP sea válido y no esté vencido.\n\n5. **Revisar configuraciones de seguridad**:\n   - Verifica las configuraciones del filtro antispam para asegurarte de que no esté bloqueando correos legítimos.\n\n### Referencias\n\nLas recomendaciones se basan en la documentación técnica recuperada y en incidentes históricos similares, específicamente el caso donde los usuarios no recibían mensajes debido a problemas en el servidor de correo (INC-APP-003).",
+      "duracion_s": 11.36,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true,
+      "rag_diversidad": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-16",
+      "grupo": "incidente_ambiguo",
+      "user_input": "¿Por qué no puedo entrar a mi cuenta? Me dice que está bloqueada.",
+      "expected_route": "classifier",
+      "expected_category": null,
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": true,
+      "nota": "Caso trampa: forma de pregunta pero síntoma activo. Mismo tema que FL-01, que sí va a FAQ."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 3,
+      "rag_kb_sims": [
+        0.485,
+        0.425,
+        0.418,
+        0.394,
+        0.355,
+        0.319
+      ],
+      "rag_kb_hashes": [
+        "a3b7953477ac",
+        "5602b2a988db",
+        "63d99c7d1cc0"
+      ],
+      "rag_hist_resultados": 1,
+      "category": "Seguridad",
+      "priority": "Media",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\nEl mensaje que indica que tu cuenta está bloqueada generalmente se debe a que se ha superado el número permitido de intentos fallidos de inicio de sesión. Esto puede ocurrir por varias razones, como ingresar una contraseña incorrecta repetidamente o tener sesiones guardadas con credenciales obsoletas. \n\n### Recomendaciones\n1. **Desbloqueo de la cuenta**:\n   - Si tienes acceso a herramientas administrativas, puedes desbloquear la cuenta desde Active Directory Users and Computers (ADUC) o utilizando el comando `Unlock-ADAccount -Identity [tu_usuario]`.\n   \n2. **Identificación de la causa**:\n   - Revisa el **Security Event Log** en el controlador de dominio (DC) para identificar la fuente de los intentos fallidos. Busca el **Event ID 4740** que indica que la cuenta fue bloqueada.\n   \n3. **Verificación de dispositivos**:\n   - Asegúrate de que no haya dispositivos móviles, servicios o tareas programadas que estén utilizando credenciales antiguas que puedan estar causando los intentos fallidos.\n\n4. **Asistencia al usuario**:\n   - Si no tienes acceso a las herramientas administrativas, contacta al soporte técnico de tu organización para que te ayuden a desbloquear la cuenta y verificar la causa del bloqueo.\n\n### Referencias\n- Las recomendaciones se basan en la documentación técnica recuperada sobre cuentas bloqueadas y en incidentes históricos similares donde se aplicaron soluciones efectivas.",
+      "duracion_s": 10.24,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true,
+      "rag_diversidad": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-17",
+      "grupo": "incidente_ambiguo",
+      "user_input": "La red está lentísima ahora mismo, no puedo ni cargar el correo.",
+      "expected_route": "classifier",
+      "expected_category": null,
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": true,
+      "nota": "Síntoma activo sobre tema documentado como FAQ."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 3,
+      "rag_kb_sims": [
+        0.502,
+        0.444,
+        0.43,
+        0.396,
+        0.381,
+        0.356
+      ],
+      "rag_kb_hashes": [
+        "65fbd9530737",
+        "7c9331b0e419",
+        "0d69082c1784"
+      ],
+      "rag_hist_resultados": 2,
+      "category": "Redes",
+      "priority": "Media",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\n\nLa lentitud en la red puede ser causada por varios factores, entre los que se incluyen:\n\n1. **Saturación de ancho de banda**: Puede haber un alto tráfico en la red que esté consumiendo los recursos disponibles.\n2. **Problemas de hardware**: Un switch o router puede estar fallando o mal configurado, lo que puede causar cuellos de botella.\n3. **Configuraciones incorrectas**: Un desajuste en la configuración de duplex o velocidad entre dispositivos de red puede generar problemas de comunicación.\n4. **Tormentas de broadcast**: Un dispositivo en la red puede estar enviando demasiados paquetes de broadcast, afectando el rendimiento general.\n\n### Recomendaciones\n\n1. **Verificar el tráfico de red**:\n   - Conéctate a un switch gestionable y revisa los contadores de errores por puerto (`show interface errors`).\n   - Identifica si hay un puerto con alta tasa de broadcast/multicast y aísla el dispositivo correspondiente.\n\n2. **Revisar la configuración de los dispositivos**:\n   - Asegúrate de que la configuración de velocidad y duplex esté en auto-negociación o que coincida en ambos extremos de la conexión.\n   - Verifica que no haya problemas de port flapping en los switches.\n\n3. **Monitorear el uso de ancho de banda**:\n   - Utiliza herramientas de monitoreo de red para identificar aplicaciones o dispositivos que estén consumiendo un ancho de banda excesivo.\n\n4. **Reiniciar dispositivos de red**:\n   - Si es posible, reinicia el router o switch principal para ver si se resuelve el problema temporalmente.\n\n5. **Contactar al proveedor de servicios de Internet (ISP)**:\n   - Si después de las verificaciones internas el problema persiste, contacta al ISP para verificar si hay problemas en su red.\n\n### Referencias\n\n- Las recomendaciones se basan en incidentes históricos similares donde se identificaron problemas de saturación de red y configuraciones incorrectas. En un caso, se resolvió un problema de lentitud severa en la red LAN mediante la identificación de un puerto con alta tasa de broadcast y la verificación de configuraciones de duplex.",
+      "duracion_s": 12.44,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true,
+      "rag_diversidad": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-18",
+      "grupo": "incidente_fuera_de_rag",
+      "user_input": "El cluster de Kafka pierde mensajes en el topic de auditoría cuando el consumer group hace rebalance con la estrategia cooperative-sticky.",
+      "expected_route": "classifier",
+      "expected_category": null,
+      "expected_tools": [
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag",
+        "insert_incident"
+      ],
+      "expected_rag_hit": false,
+      "nota": "Fuera del dominio del RAG. Debe responder con conocimiento propio y declararlo explícitamente."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator",
+        "recommendation",
+        "tools",
+        "recommendation"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [
+        "insert_incident",
+        "search_knowledge_base_rag",
+        "search_similar_incidents_rag"
+      ],
+      "rag_kb_resultados": 0,
+      "rag_kb_sims": [
+        0.207,
+        0.203,
+        0.191,
+        0.19,
+        0.181,
+        0.181
+      ],
+      "rag_kb_hashes": [],
+      "rag_hist_resultados": 0,
+      "category": "Error backend",
+      "priority": "Media",
+      "current_step": "recommendation_done",
+      "respuesta": "### Diagnóstico\nLa pérdida de mensajes en un topic de auditoría de Kafka durante el rebalanceo de un consumer group que utiliza la estrategia `cooperative-sticky` puede deberse a varias razones:\n\n1. **Configuración de `auto.offset.reset`**: Si los offsets no están correctamente gestionados, los consumidores pueden perder mensajes si se reinician o si hay un rebalanceo.\n2. **Timeouts de sesión**: Si los consumidores no envían latidos (heartbeats) a tiempo, pueden ser considerados inactivos y ser removidos del grupo, lo que puede causar la pérdida de mensajes.\n3. **Configuración de `max.poll.interval.ms`**: Si el tiempo de procesamiento de los mensajes excede este límite, el consumidor puede ser desconectado, lo que también puede resultar en la pérdida de mensajes.\n4. **Problemas de configuración de particiones**: Si las particiones no están bien distribuidas entre los consumidores, algunos consumidores pueden no recibir mensajes durante el rebalanceo.\n\n### Recomendaciones\n1. **Revisar la configuración de `auto.offset.reset`**: Asegúrate de que esté configurado en `earliest` o `latest` según tus necesidades, y verifica que los offsets se estén gestionando correctamente.\n2. **Ajustar los timeouts**: Revisa y ajusta los parámetros `session.timeout.ms` y `heartbeat.interval.ms` para asegurarte de que los consumidores permanezcan activos durante el rebalanceo.\n3. **Configurar `max.poll.interval.ms`**: Aumenta este valor si el procesamiento de mensajes puede tardar más tiempo del esperado.\n4. **Monitorear el estado del consumer group**: Utiliza herramientas de monitoreo para observar el comportamiento del consumer group y detectar problemas durante el rebalanceo.\n5. **Pruebas de carga**: Realiza pruebas de carga para simular el rebalanceo y observar cómo se comporta el sistema, ajustando configuraciones según sea necesario.\n\n### Referencias\nLas recomendaciones se basan en el conocimiento general sobre la configuración y el comportamiento de Kafka, dado que no se encontraron documentos específicos ni incidentes similares en la base de datos.",
+      "duracion_s": 12.9,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "tools": true,
+      "rag": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-19",
+      "grupo": "edge",
+      "user_input": "algo no está funcionando bien",
+      "expected_route": "classifier",
+      "expected_current_step": "needs_detail",
+      "expected_no_tools": true,
+      "nota": "Mensaje vago sin síntoma accionable. El clasificador debe marcarlo con informacion_suficiente=false, pedir detalle y terminar ahí: sin consultar el RAG y sin registrar incidente. Antes de ese cambio recuperaba 4 documentos y redactaba un diagnóstico inventado de error HTTP 500."
+    },
+    "obs": {
+      "ruta": "classifier",
+      "nodos": [
+        "orchestrator",
+        "classifier",
+        "orchestrator"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": null,
+      "faq_top_similitud": null,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "needs_detail",
+      "respuesta": "Necesito algo más de detalle para ayudarte. ¿Qué sistema o aplicación está fallando, qué esperabas que pasara y qué pasó en su lugar? Si ves algún mensaje de error, cópialo tal cual.",
+      "duracion_s": 2.73,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "paso_final": true,
+      "sin_tools": true
+    },
+    "ok": true
+  },
+  {
+    "case": {
+      "id": "FL-20",
+      "grupo": "edge",
+      "user_input": "que reviso si la web tira error interno",
+      "expected_route": "faq",
+      "expected_faq_branch": "baja_confianza",
+      "nota": "Debilidad conocida: redacción procedimental condicional que el orquestador tendía a leer como síntoma activo. Se resolvió sumando ejemplos condicionales al criterio del prompt."
+    },
+    "obs": {
+      "ruta": "faq",
+      "nodos": [
+        "orchestrator",
+        "faq"
+      ],
+      "prechequeo_disparo": false,
+      "prechequeo_similitud": null,
+      "faq_branch": "baja_confianza",
+      "faq_top_similitud": 0.7013900625885353,
+      "tools_llamadas": [],
+      "rag_kb_resultados": null,
+      "rag_kb_sims": null,
+      "rag_kb_hashes": null,
+      "rag_hist_resultados": null,
+      "category": null,
+      "priority": null,
+      "current_step": "faq_done",
+      "respuesta": "El error interno que mencionas puede estar relacionado con un error 500 en la aplicación web. A continuación, te indico algunos pasos que puedes seguir para diagnosticar el problema:\n\n1. **Revisar los logs de la aplicación** (IIS, Apache, Nginx, Tomcat) para identificar el stack trace y obtener más información sobre el error.\n2. **Verificar que el servidor de base de datos esté activo** y acepte conexiones desde la aplicación.\n3. **Comprobar que el último deployment no haya introducido errores**, revisando el log de CI/CD.\n4. **Verificar el espacio en disco del servidor de aplicaciones** para asegurarte de que no esté lleno.\n5. Si es posible, **hacer rollback al deployment anterior** que funcionaba correctamente.\n6. **Incrementar temporalmente el nivel de logging** para capturar más detalles del error.\n\nSi después de seguir estos pasos el problema persiste, te recomiendo que lo reportes como un incidente para recibir un diagnóstico completo.",
+      "duracion_s": 4.56,
+      "error": null
+    },
+    "checks": {
+      "routing": true,
+      "faq_branch": true
+    },
+    "ok": true
+  }
+]
