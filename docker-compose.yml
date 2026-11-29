@@ -31,6 +31,35 @@ services:
       timeout: 5s
       retries: 10
 
+  # Job de inicialización: aplica el esquema y siembra la base de conocimiento, una vez,
+  # antes de que la aplicación arranque. No es un servicio que quede corriendo.
+  #
+  # Está separado del arranque de la app a propósito, y no es un detalle de comodidad:
+  #
+  # - **El esquema no se aplica en runtime.** Si cada réplica lo aplicara al arrancar,
+  #   cada despliegue lanzaría DDL concurrente, incluido el `CREATE INDEX` HNSW, que sobre
+  #   una tabla poblada es costoso y bloqueante.
+  # - **El seed tiene que ser explícito.** Antes no existía este paso: quien levantaba el
+  #   proyecto con compose obtenía una base sin `knowledge_base`, sin `faqs` y sin
+  #   incidentes históricos, y el RAG devolvía cero resultados sin un solo error (M4). El
+  #   agente responde igual, con su conocimiento propio, así que el fallo es invisible.
+  #
+  # `seed.py` es idempotente a nivel de tabla, así que volver a levantar el stack no
+  # recarga nada. Ojo con eso al editar `docs/knowledge/faqs.md`: hay que vaciar la tabla
+  # (`TRUNCATE faqs;`) antes de re-sembrar, o los cambios no se aplican.
+  init:
+    build: .
+    container_name: incident_init
+    restart: "no"
+    command: ["sh", "-c", "python scripts/migrate.py && python seed.py"]
+    env_file:
+      - .env
+    environment:
+      POSTGRES_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-incident_ai}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   app:
     build: .
     container_name: incident_app
@@ -48,6 +77,10 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # La app no arranca hasta que el esquema está aplicado y la base sembrada: si
+      # arrancara antes, atendería requests con el RAG vacío.
+      init:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:

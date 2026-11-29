@@ -22,8 +22,18 @@ evaluation/results/
 # El código de pruebas no corre en producción.
 tests/
 
-# NO se excluyen `*.md` ni `docs/`, aunque el .dockerignore anterior lo hacía: cada
-# agente lee su system prompt desde `prompt/*.md` **en cada invocación**, así que con
-# esas dos líneas la imagen se construía sin un solo prompt y el grafo fallaba al
-# primer request. Sí se excluye la documentación larga, que nadie lee en runtime.
-docs/*.md
+# NO se excluyen `*.md` ni `docs/` en bloque, aunque el .dockerignore anterior lo hacía:
+# cada agente lee su system prompt desde `prompt/*.md` **en cada invocación**, así que con
+# esas dos líneas la imagen se construía sin un solo prompt y el grafo fallaba al primer
+# request.
+#
+# La documentación larga sí se excluye —nadie la lee en runtime—, pero `docs/knowledge/`
+# tiene que entrar: es la base de conocimiento que `seed.py` ingesta (el PDF y `faqs.md`),
+# y sin ella el job de seed del despliegue carga una base vacía y el RAG queda muerto en
+# silencio (hallazgo M4). La regla de abajo excluye `docs/` entero y vuelve a incluir solo
+# esa carpeta; el orden importa, la última regla que coincide es la que manda.
+#
+# El Dockerfile verifica en el build que los dos archivos estén dentro de la imagen, así
+# que una regresión acá rompe el build en vez de aparecer como un fallo en producción.
+docs/
+!docs/knowledge/

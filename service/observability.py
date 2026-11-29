@@ -39,6 +39,17 @@ def get_request_id() -> str:
     return _request_id.get()
 
 
+def get_session_id() -> str:
+    """
+    El identificador de conversación del request en curso.
+
+    Ojo con el nombre: el `contextvar` se llama `session_id` por historia, pero desde la
+    fase 2 lo que lleva es el `conversacion_id` que la API devuelve al cliente. No es el
+    `thread_id`, que es un hash y no sirve para correlacionar a ojo.
+    """
+    return _session_id.get()
+
+
 # ─── Logging estructurado ─────────────────────────────────────────────────────
 
 def _serializar(record) -> str:

@@ -1,11 +1,16 @@
--- Activar la extensión pgvector (debe ejecutarse antes de crear tablas con tipo vector)
+-- Bootstrap mínimo del contenedor de Postgres. **No es el esquema.**
+--
+-- Hasta la fase 3 este archivo creaba la tabla `incidents`, y eso resultó ser una trampa:
+-- solo se ejecuta cuando docker-compose crea el volumen por primera vez, así que la tabla
+-- real se fue modificando por fuera y divergió del archivo —tenía `session_id` y
+-- `description` que acá no estaban declarados—. Nadie lo notaba porque en esta máquina los
+-- datos viven en un PostgreSQL nativo que este archivo nunca tocó.
+--
+-- El esquema completo vive ahora en `db/*.sql` y lo aplica `scripts/migrate.py`, que
+-- registra cada migración en `schema_migrations`. El servicio `init` de
+-- docker-compose.yml lo corre antes de que arranque la aplicación.
+--
+-- Acá queda solo la extensión, que conviene tener disponible desde el primer arranque del
+-- contenedor. Las migraciones que la necesitan la declaran igual, así que esto es
+-- redundante a propósito: si falla una, la otra ya la creó.
 CREATE EXTENSION IF NOT EXISTS vector;
-
--- Tabla de incidentes usada por las herramientas del agente de recomendacion
-CREATE TABLE IF NOT EXISTS incidents (
-    id        SERIAL PRIMARY KEY,
-    title     TEXT        NOT NULL,
-    category  TEXT        NOT NULL,
-    priority  TEXT        NOT NULL,
-    created_at TIMESTAMP  DEFAULT NOW()
-);

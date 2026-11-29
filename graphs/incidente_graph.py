@@ -2,7 +2,7 @@ from langgraph.graph import StateGraph, END
 from state.state import IncidentState
 from langgraph.prebuilt import ToolNode
 from agents.recomendation_agent import recomendation_agent
-from tools.incidente_tools import search_incident_by_category, insert_incident
+from tools.incidente_tools import search_incident_by_category
 from tools.rag_tools import search_knowledge_base_rag, search_similar_incidents_rag
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from dotenv import load_dotenv
@@ -44,7 +44,6 @@ graph.add_node("faq", medir_nodo("faq", faq_agent))
 # El ToolNode ahora incluye las dos herramientas RAG junto a las herramientas originales
 all_tools = [
     search_incident_by_category,
-    insert_incident,
     search_knowledge_base_rag,
     search_similar_incidents_rag,
 ]

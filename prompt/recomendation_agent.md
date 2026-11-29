@@ -16,9 +16,12 @@ Cuando recibas un incidente por primera vez **debes hacer estas llamadas de herr
 
 1. `search_knowledge_base_rag` — busca documentación técnica relevante usando la descripción del incidente como query.
 2. `search_similar_incidents_rag` — busca incidentes históricos similares y cómo fueron resueltos.
-3. `insert_incident` — registra el nuevo incidente en la base de datos (título, categoría, prioridad).
 
-Puedes hacer las tres llamadas **en paralelo** para mayor eficiencia.
+Puedes hacer las dos llamadas **en paralelo** para mayor eficiencia.
+
+**No registras el incidente.** De eso se encarga el sistema cuando cierra el flujo, usando
+tu diagnóstico ya escrito: así la ficha guardada incluye el reporte original, las causas y
+las recomendaciones, y no depende de que te acuerdes de pedir una herramienta.
 
 # Flujo de respuesta final (segunda llamada, cuando ya tienes resultados de herramientas)
 

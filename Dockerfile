@@ -41,6 +41,12 @@ ENV PATH="/opt/venv/bin:$PATH" \
 WORKDIR /app
 COPY --chown=agente:agente . .
 
+# Verificación de contenido, no de dependencias: estos archivos se leen de disco en
+# runtime y su ausencia no se nota al construir ni al arrancar, solo al primer request
+# (los prompts) o como un RAG que no devuelve nada (la base de conocimiento). Las dos
+# cosas ya pasaron por un `.dockerignore` de más, así que se comprueban en el build.
+RUN test -s prompt/orquestator.md     && test -s prompt/classify_agent.md     && test -s prompt/recomendation_agent.md     && test -s prompt/faq_agent.md     && test -s docs/knowledge/faqs.md     && ls docs/knowledge/*.pdf > /dev/null     || (echo "FALTA contenido en la imagen: revisa .dockerignore (prompt/*.md y docs/knowledge/)" && exit 1)
+
 USER agente
 
 EXPOSE 8000

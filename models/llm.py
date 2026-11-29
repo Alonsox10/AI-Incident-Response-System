@@ -1,8 +1,9 @@
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_openai import ChatOpenAI
 from dotenv import load_dotenv
-from tools.incidente_tools import search_incident_by_category, insert_incident
+from tools.incidente_tools import search_incident_by_category
 from tools.rag_tools import search_knowledge_base_rag, search_similar_incidents_rag
+from models.nombre import NOMBRE_MODELO
 from service.observability import registrar_uso_tokens
 import os
 
@@ -48,17 +49,20 @@ class ContadorDeTokens(BaseCallbackHandler):
 
 
 llm = ChatOpenAI(
-    model="gpt-4o-mini",
+    model=NOMBRE_MODELO,
     temperature=0,
     timeout=LLM_TIMEOUT,
     max_retries=LLM_MAX_RETRIES,
     callbacks=[ContadorDeTokens()],
 )
 
-# Todas las herramientas disponibles para el agente de recomendación (existentes + RAG)
+# Herramientas disponibles para el agente de recomendación. `insert_incident` ya no está:
+# desde la fase 3 el registro del incidente lo hace el código al cierre del flujo
+# (`tools/incidente_tools.py::registrar_incidente`), cuando el diagnóstico ya existe y se
+# puede guardar completo. Que el incidente quedara registrado dependía antes de que el
+# modelo se acordara de pedir la tool.
 llm_bind_tools = llm.bind_tools([
     search_incident_by_category,
-    insert_incident,
     search_knowledge_base_rag,
     search_similar_incidents_rag,
 ])

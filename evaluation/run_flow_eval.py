@@ -69,6 +69,11 @@ class Traza:
         # respuesta está sintetizada, así que el checkpoint ya no es evidencia de que
         # las tools se ejecutaron.
         self.tools_llamadas = []
+        # Registro del incidente. Desde la fase 3 no es una tool, así que no aparece en
+        # `tools_llamadas`: se observa envolviendo la función que lo graba. Importa
+        # medirlo porque es la diferencia entre las tres formas de terminar — solo el
+        # diagnóstico completo registra.
+        self.registro = None
 
 
 TRAZA = Traza()
@@ -81,12 +86,14 @@ def instrumentar():
     """
     import agents.orchestrator_agent as orch
     import agents.faq_agent as faq
+    import agents.recomendation_agent as reco
     import tools.rag_tools as rag
 
     _orig_prechequeo = orch._coincide_con_faq_documentada
     _orig_faq_search = faq.search_faqs
     _orig_kb = rag.search_knowledge_base
     _orig_hist = rag.search_similar_incidents
+    _orig_registro = reco.registrar_incidente
 
     async def prechequeo(user_input):
         r = await _orig_prechequeo(user_input)
@@ -116,6 +123,17 @@ def instrumentar():
         TRAZA.rag_hist_resultados = len(r)
         return r
 
+    async def registro(**kw):
+        r = await _orig_registro(**kw)
+        TRAZA.registro = {
+            "status": r.get("status"),
+            "campos_con_dato": sorted(k for k, v in kw.items() if v),
+        }
+        return r
+
+    # Se parchea en el módulo del agente, que es quien la llama: parchear
+    # `tools.incidente_tools` no tendría efecto porque el agente ya la importó por nombre.
+    reco.registrar_incidente = registro
     orch._coincide_con_faq_documentada = prechequeo
     faq.search_faqs = faq_search
     rag.search_knowledge_base = kb
@@ -179,6 +197,7 @@ async def ejecutar_caso(app, case: dict) -> dict:
         "faq_branch": faq_branch,
         "faq_top_similitud": TRAZA.faq_top_similitud,
         "tools_llamadas": sorted(set(tools_llamadas)),
+        "registro": TRAZA.registro,
         "rag_kb_resultados": TRAZA.rag_kb_resultados,
         "rag_kb_sims": TRAZA.rag_kb_sims,
         "rag_kb_hashes": TRAZA.rag_kb_hashes,
@@ -213,6 +232,17 @@ def evaluar(case: dict, obs: dict) -> dict:
     if case.get("expected_no_tools"):
         # Un reporte sin síntoma accionable no debe registrar incidente ni consultar el RAG
         checks["sin_tools"] = obs["tools_llamadas"] == []
+
+    if case.get("expected_registro") is not None:
+        registro_ok = (obs["registro"] or {}).get("status") == "success"
+        checks["registro"] = registro_ok == case["expected_registro"]
+        # Y si registró, que la ficha no esté a medias: el punto de haberlo movido al
+        # cierre es poder guardar el reporte original y el diagnóstico.
+        if case["expected_registro"] and registro_ok:
+            campos = set(obs["registro"]["campos_con_dato"])
+            checks["registro_completo"] = {
+                "title", "description", "category", "priority", "recommendations",
+            }.issubset(campos)
 
     if case.get("expected_rag_hit") is not None:
         hubo_contexto = bool(obs["rag_kb_resultados"]) or bool(obs["rag_hist_resultados"])
@@ -285,6 +315,8 @@ async def main():
         ("Clasificador (reporte vago)", "paso_final"),
         ("Clasificador (no registra)", "sin_tools"),
         ("Recomendación (tools)", "tools"),
+        ("Registro del incidente", "registro"),
+        ("Ficha completa", "registro_completo"),
         ("RAG (contexto esperado)", "rag"),
         ("RAG (sin duplicados)", "rag_diversidad"),
         ("FAQ (rama correcta)", "faq_branch"),

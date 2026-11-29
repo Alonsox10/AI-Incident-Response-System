@@ -1,6 +1,8 @@
 from database.db import get_pool
 from langchain_core.tools import tool
 from loguru import logger
+from models.nombre import NOMBRE_MODELO
+from service.version import version_de_prompts
 import time
 
 
@@ -30,29 +32,84 @@ async def search_incident_by_category(category: str):
         raise ValueError("Ocurrió un error al buscar incidentes por categoría.")
 
 
-@tool
-async def insert_incident(title: str, category: str, priority: str):
-    """Inserta un nuevo incidente en la base de datos."""
+async def registrar_incidente(
+    *,
+    title: str,
+    description: str,
+    category: str,
+    priority: str,
+    possible_causes: list[str] | None = None,
+    recommendations: str | None = None,
+    session_id: str | None = None,
+) -> dict:
+    """
+    Registra el incidente ya diagnosticado. **No es una tool del LLM, y es deliberado.**
+
+    Hasta la fase 3 el registro era `insert_incident`, bindeada al agente de recomendación
+    y pedida en su **primera** pasada: es decir, el incidente se grababa antes de que
+    existiera el diagnóstico. Guardaba título, categoría y prioridad y nada más, así que la
+    tabla no permitía reconstruir qué había reportado el usuario ni qué se le respondió —y
+    `incident_embeddings`, que alimenta el RAG de casos históricos, se nutre justamente de
+    casos resueltos.
+
+    Moverlo acá cambia tres cosas a la vez:
+
+    - **Momento**: corre al cierre, con la síntesis ya generada, así que puede guardarla.
+    - **Determinismo**: lo llama el código, no el LLM. Antes, que el incidente quedara
+      registrado dependía de que el modelo se acordara de pedir la tool.
+    - **Costo**: una tool menos en la primera pasada son menos tokens de definiciones y un
+      tool_call menos que generar.
+
+    Los errores se devuelven en vez de relanzarse, como hacía la tool: un fallo al grabar
+    no debe tumbar un diagnóstico que ya está listo para el usuario.
+    """
     try:
-        logger.info(f"[DB] Registrando incidente | titulo='{title[:60]}' | categoria={category} | prioridad={priority}")
+        logger.info(
+            f"[DB] Registrando incidente | titulo='{title[:60]}' | categoria={category} "
+            f"| prioridad={priority} | causas={len(possible_causes or [])}"
+        )
         inicio = time.perf_counter()
         pool = await get_pool()
 
+        # "-" es el valor por defecto del contextvar cuando no hay request en curso (los
+        # scripts de evaluación llaman al grafo en proceso, sin el middleware). Guardarlo
+        # tal cual metería un identificador falso en la columna; `NULL` dice la verdad.
+        session_id = None if session_id in (None, "", "-") else session_id
+
         query = """
-        INSERT INTO incidents (title, category, priority)
-        VALUES (%s, %s, %s)
+        INSERT INTO incidents
+            (session_id, title, description, category, priority,
+             possible_causes, recommendations, modelo, version_prompts)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+        RETURNING id
         """
 
         # El pool abre las conexiones con autocommit, así que no hace falta commit explícito.
         async with pool.connection() as conexion:
-            await conexion.execute(query, (title, category, priority))
+            cur = await conexion.execute(
+                query,
+                (
+                    session_id,
+                    title,
+                    description,
+                    category,
+                    priority,
+                    list(possible_causes or []),
+                    recommendations,
+                    NOMBRE_MODELO,
+                    version_de_prompts(),
+                ),
+            )
+            fila = await cur.fetchone()
 
         duracion = time.perf_counter() - inicio
-        logger.info(f"[DB] Incidente registrado correctamente | tiempo={duracion:.2f}s")
-        return {"status": "success", "message": "Incidente registrado correctamente"}
+        incidente_id = fila[0] if fila else None
+        logger.info(
+            f"[DB] Incidente registrado correctamente | id={incidente_id} "
+            f"| version_prompts={version_de_prompts()} | tiempo={duracion:.2f}s"
+        )
+        return {"status": "success", "id": incidente_id, "message": "Incidente registrado correctamente"}
 
     except Exception as e:
-        # Esta tool devuelve el error en vez de relanzarlo: su resultado vuelve al LLM,
-        # y un fallo de registro no debe tumbar el diagnóstico que ya se está armando.
         logger.error(f"Error al insertar incidente: {e}")
         return {"status": "error", "message": str(e)}

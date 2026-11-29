@@ -79,9 +79,6 @@ PRIMERA_PASADA = AIMessage(
          "args": {"query": "backend 500"}, "type": "tool_call"},
         {"id": "c2", "name": "search_similar_incidents_rag",
          "args": {"incident_description": "backend 500"}, "type": "tool_call"},
-        {"id": "c3", "name": "insert_incident",
-         "args": {"title": "Backend 500", "category": "Error backend", "priority": "Alta"},
-         "type": "tool_call"},
     ],
 )
 
@@ -99,6 +96,11 @@ def _parches(orquestador, clasificador=None, recomendacion=None, pool=None):
         patch("agents.orchestrator_agent.llm_structured"),
         patch("agents.classifier_agent.llm_structured"),
         patch("agents.recomendation_agent.llm_bind_tools"),
+        # Desde la fase 3 la **síntesis** usa el LLM sin tools bindeadas: con ellas el
+        # modelo puede pedir otra búsqueda en vez de redactar y el grafo entra en un
+        # bucle tools → recommendation → tools. Son dos dobles distintos porque son dos
+        # objetos distintos, y el test tiene que poder afirmar cuál se usó en cada pasada.
+        patch("agents.recomendation_agent.llm"),
         patch("tools.rag_tools.get_embedding", new_callable=AsyncMock,
               return_value=[0.0] * 1536),
         patch("tools.rag_tools.search_knowledge_base", new_callable=AsyncMock,
@@ -120,7 +122,7 @@ class TestDobleParadaDeRecomendacion:
     async def test_el_flujo_completo_hace_las_dos_pasadas_y_cierra(self, app, config):
         ctx, pool = _parches(None)
         with ctx[0], ctx[1] as orq, ctx[2] as clf, ctx[3] as rec, \
-             ctx[4], ctx[5], ctx[6], ctx[7]:
+             ctx[4] as sintesis, ctx[5], ctx[6], ctx[7], ctx[8]:
             orq.ainvoke = AsyncMock(side_effect=[
                 OrquestatorOutput(next_agent="classifier"),
                 OrquestatorOutput(next_agent="recommendation"),
@@ -130,15 +132,20 @@ class TestDobleParadaDeRecomendacion:
                 possible_causes=["Despliegue roto", "Base inalcanzable"],
                 informacion_suficiente=True,
             ))
-            rec.ainvoke = AsyncMock(side_effect=[PRIMERA_PASADA, SEGUNDA_PASADA])
+            rec.ainvoke = AsyncMock(return_value=PRIMERA_PASADA)
+            sintesis.ainvoke = AsyncMock(return_value=SEGUNDA_PASADA)
 
             final = await app.ainvoke(_estado(), config)
 
             # La prueba del cableado: el agente de recomendación se invocó DOS veces.
             # Con `tools → END` (como lo cablea el test reconstruido) sería una sola.
-            assert rec.ainvoke.await_count == 2, (
+            assert rec.ainvoke.await_count == 1, "la primera pasada debe pedir las tools una vez"
+            assert sintesis.ainvoke.await_count == 1, (
                 "La segunda pasada no ocurrió: el edge tools → recommendation no se recorrió"
             )
+            # Y la síntesis no puede volver a pedir herramientas: ese es el bucle que la
+            # fase 3 cerró por construcción.
+            assert not sintesis.ainvoke.await_args.args[0] is None
 
         # La síntesis final, no el mensaje vacío de la primera pasada, es la respuesta.
         assert final["recommendations"] == SEGUNDA_PASADA.content
@@ -146,10 +153,10 @@ class TestDobleParadaDeRecomendacion:
         assert final["category"] == "Error backend"
         assert final["priority"] == "Alta"
 
-    async def test_las_tres_tools_se_ejecutan_y_sus_resultados_llegan_al_agente(self, app, config):
+    async def test_las_dos_tools_de_rag_se_ejecutan_y_sus_resultados_llegan_al_agente(self, app, config):
         ctx, pool = _parches(None)
         with ctx[0], ctx[1] as orq, ctx[2] as clf, ctx[3] as rec, \
-             ctx[4], ctx[5], ctx[6], ctx[7]:
+             ctx[4] as sintesis, ctx[5], ctx[6], ctx[7], ctx[8]:
             orq.ainvoke = AsyncMock(side_effect=[
                 OrquestatorOutput(next_agent="classifier"),
                 OrquestatorOutput(next_agent="recommendation"),
@@ -158,21 +165,21 @@ class TestDobleParadaDeRecomendacion:
                 category="Error backend", priority="Alta",
                 possible_causes=["x"], informacion_suficiente=True,
             ))
-            rec.ainvoke = AsyncMock(side_effect=[PRIMERA_PASADA, SEGUNDA_PASADA])
+            rec.ainvoke = AsyncMock(return_value=PRIMERA_PASADA)
+            sintesis.ainvoke = AsyncMock(return_value=SEGUNDA_PASADA)
 
             final = await app.ainvoke(_estado(), config)
 
-            # El ToolNode real resolvió las tres tool_calls pedidas en paralelo, y la
+            # El ToolNode real resolvió las dos tool_calls pedidas en paralelo, y la
             # segunda pasada las recibió como contexto. Se verifica sobre lo que el
             # agente recibió, no sobre el estado final: desde la poda de la fase 3 el
             # tráfico de tools se descarta del checkpoint una vez sintetizado, así que
             # el estado ya no es evidencia de que las tools corrieron.
-            contexto_segunda_pasada = rec.ainvoke.await_args_list[1].args[0]
+            contexto_segunda_pasada = sintesis.ainvoke.await_args_list[0].args[0]
             ejecutadas = {m.name for m in contexto_segunda_pasada if isinstance(m, ToolMessage)}
             assert ejecutadas == {
                 "search_knowledge_base_rag",
                 "search_similar_incidents_rag",
-                "insert_incident",
             }
             # Y con el AIMessage que las pidió, que es su mitad obligatoria: un
             # ToolMessage sin su tool_call es un error de API del proveedor.
@@ -187,9 +194,18 @@ class TestDobleParadaDeRecomendacion:
             m for m in final["messages"] if isinstance(m, AIMessage) and m.tool_calls
         ]
 
-        # El incidente quedó registrado una sola vez.
-        inserts = [q for q, _ in pool.ejecutadas if "INSERT INTO incidents" in q]
+        # El incidente quedó registrado una sola vez, al cierre y con la ficha completa:
+        # desde la fase 3 no lo graba una tool de la primera pasada (cuando el diagnóstico
+        # todavía no existía) sino el código, después de sintetizar.
+        inserts = [(q, p) for q, p in pool.ejecutadas if "INSERT INTO incidents" in q]
         assert len(inserts) == 1
+        query, params = inserts[0]
+        for columna in ("description", "possible_causes", "recommendations",
+                        "modelo", "version_prompts", "session_id"):
+            assert columna in query, f"la ficha del incidente ya no guarda {columna}"
+        # La descripción es el reporte del usuario y las recomendaciones, la síntesis.
+        assert "El servidor de backend devuelve 500 en todas las peticiones" in params
+        assert SEGUNDA_PASADA.content in params
 
 
 class TestCaminosQueNoRegistranIncidente:
@@ -229,7 +245,7 @@ class TestCaminosQueNoRegistranIncidente:
     async def test_un_reporte_vago_termina_en_needs_detail_sin_rag_ni_registro(self, app, config):
         ctx, pool = _parches(None)
         with ctx[0], ctx[1] as orq, ctx[2] as clf, ctx[3] as rec, \
-             ctx[4], ctx[5] as kb, ctx[6], ctx[7]:
+             ctx[4] as sintesis, ctx[5], ctx[6] as kb, ctx[7], ctx[8]:
             orq.ainvoke = AsyncMock(side_effect=[
                 OrquestatorOutput(next_agent="classifier"),
                 OrquestatorOutput(next_agent="end"),

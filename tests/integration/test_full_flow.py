@@ -23,7 +23,7 @@ from agents.orchestrator_agent import orchestrator_agent
 from agents.classifier_agent import classifier_agent
 from agents.recomendation_agent import recomendation_agent
 from agents.faq_agent import faq_agent
-from tools.incidente_tools import search_incident_by_category, insert_incident
+from tools.incidente_tools import search_incident_by_category
 from graphs.router import router
 
 
@@ -65,7 +65,7 @@ def build_test_graph():
     graph.add_node("classifier", classifier_agent)
     graph.add_node("recommendation", recomendation_agent)
     graph.add_node("faq", faq_agent)
-    graph.add_node("tools", ToolNode([search_incident_by_category, insert_incident]))
+    graph.add_node("tools", ToolNode([search_incident_by_category]))
 
     graph.add_edge("classifier", "orchestrator")
     graph.add_edge("recommendation", "tools")
