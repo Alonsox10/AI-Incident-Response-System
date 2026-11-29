@@ -51,6 +51,10 @@ No clasifiques solo por qué palabra aparece en el texto (ej. "backend", "sistem
 - Es **Error backend** si la causa probable es un bug o defecto en el código/lógica de un servicio específico: una excepción, un endpoint que devuelve datos incorrectos o duplicados, una consulta mal escrita, un despliegue con configuración incorrecta.
 - Es **Infraestructura** si la causa probable es de capacidad o de la plataforma que aloja los servicios, no del código: CPU/memoria/disco saturados, necesidad de escalar, contenedores/pods reiniciándose, un servidor que se reinicia solo. Una señal típica es que el problema correlaciona con **carga o volumen** (ej. "empeora en horario pico", "se triplicó la latencia sin cambios de código") en vez de con un evento de código (ej. "después de un deploy").
 
+**Error backend vs. Error frontend** — que el usuario lo vea en pantalla no lo hace frontend:
+- Es **Error frontend** si el defecto está en lo que se renderiza en el navegador: maquetación, estilos, un texto equivocado en la interfaz, un componente que no reacciona.
+- Es **Error backend** si el dato llega mal desde el servicio que lo produce, aunque el síntoma se note en la pantalla. Un endpoint que devuelve importes, fechas, husos horarios o unidades mal convertidos es `Error backend`: el formato con que se entrega un dato lo decide quien lo entrega.
+
 **Redes vs. Infraestructura** — ambas pueden describirse como "no hay acceso a los sistemas":
 - Es **Redes** si el problema está en el trayecto de conectividad entre una ubicación/dispositivo y los sistemas: un enlace, el ISP, un router, un switch, una VPN, DNS. Señal típica: una sede, sucursal, oficina o grupo de dispositivos específico pierde acceso a **múltiples sistemas a la vez**, mientras esos sistemas siguen funcionando con normalidad para otros usuarios/ubicaciones — eso apunta al camino de red, no a los servidores.
 - Es **Infraestructura** si el problema está en el servidor/plataforma que aloja la aplicación en sí (CPU, memoria, disco, contenedores), independientemente de dónde se conecten los usuarios.
@@ -59,22 +63,39 @@ No clasifiques solo por qué palabra aparece en el texto (ej. "backend", "sistem
 
 **Alta** — usa esta prioridad solo si se cumple al menos una de estas condiciones:
 - El servicio está caído o inaccesible para TODOS los usuarios (no un subconjunto).
-- Hay impacto directo y actual en producción sin workaround disponible.
+- Hay impacto directo y actual en producción **sobre una función crítica del negocio** (cobrar, vender, operar, atender al cliente) y sin workaround disponible.
 - Es un incidente de seguridad con explotación activa o en curso (cuenta comprometida, malware ejecutándose, brecha confirmada, credenciales filtradas).
 - Hay riesgo real de pérdida de datos o de dinero mientras el incidente sigue abierto.
 - Es un problema de infraestructura que, de no atenderse ahora, deriva en caída total en corto plazo (ej. disco lleno subiendo rápido, reinicios recurrentes sin causa identificada, pods en CrashLoopBackOff), aunque el servicio siga arriba en este momento.
 
+Que un grupo de usuarios no tenga workaround **no** alcanza por sí solo para `Alta`: mientras el resto de la organización sigue operando, el impacto es parcial y la prioridad es `Media`. `Alta` describe un incidente que detiene al negocio, no uno que detiene a un equipo.
+
 **Media** — usa esta prioridad cuando:
-- El impacto es parcial: afecta a un subconjunto de usuarios, una función específica, o solo bajo ciertas condiciones (dispositivo, horario pico, región).
-- El sistema sigue funcionando, aunque degradado (lento, con reintentos, con datos duplicados/inconsistentes) y existe un workaround razonable.
-- Es un hallazgo de seguridad real pero sin evidencia de explotación activa (ej. una regla de firewall mal configurada, una versión vulnerable detectada en un escaneo).
+- El impacto es parcial pero **colectivo**: afecta a varios usuarios, a una sede, a un área o a una función que usa más de una persona, o solo bajo ciertas condiciones (dispositivo, horario pico, región).
+- El sistema sigue funcionando, aunque degradado (lento, con reintentos) **de forma que el usuario lo sufre mientras trabaja**, y existe un workaround razonable.
+- Los datos que el usuario consume para decidir son incorrectos (importes, saldos, cantidades, registros duplicados o faltantes).
+- Es un hallazgo de seguridad real que **sigue expuesto**: una configuración débil, un permiso de más, una versión vulnerable sin parchear.
 
 **Baja** — usa esta prioridad cuando:
 - El impacto es cosmético o menor (estilos rotos, texto incorrecto) y no bloquea ninguna tarea crítica del usuario.
-- Afecta a muy pocos usuarios o a un caso de borde poco frecuente.
+- El impacto es **funcional pero alcanza a una sola persona, un solo equipo o un caso de borde**, y hay forma de seguir trabajando.
+- Un proceso automático tarda más de lo normal pero **termina correctamente y su resultado es válido**, sin incumplir un plazo operativo.
+- El dato de fondo es correcto y lo que está mal es **el formato o la conversión con que se entrega** (huso horario, orden, redondeo, etiqueta). Esto es un criterio de **prioridad**, no de categoría: la conversión la hace quien produce el dato, así que un servicio que entrega mal el formato sigue siendo `Error backend`.
+- Un control de seguridad **ya contuvo el intento** y no hubo acceso, éxito ni impacto en el servicio.
 - No hay pérdida de funcionalidad ni riesgo de seguridad, solo una molestia o inconsistencia menor.
 
-No eleves la prioridad "por si acaso": si la descripción no menciona caída total, explotación activa o pérdida de datos, no es Alta.
+## Regla de desempate entre `Baja` y `Media`
+
+`Media` y `Baja` se solapan, así que resuélvelo con estas dos preguntas, en este orden:
+
+1. **¿A cuántos alcanza?** Si el reporte identifica a *un* usuario, *una* máquina o un caso de borde, y el resto trabaja con normalidad, es `Baja`. `Media` exige un impacto colectivo —varios usuarios, un área, una sede—, no un caso aislado.
+
+   Lo que cuenta es **a cuántos alcanza, no a qué área pertenecen**. "Un equipo del área de diseño", "una máquina de contabilidad" o "un usuario de la sucursal norte" son casos aislados y van a `Baja`, aunque nombren un área: lo que los define es que son uno. `Media` es "el área de diseño", "la sucursal norte", "los usuarios de móvil". Si el reporte aclara que los demás están bien, ya te dijo que es aislado.
+2. **¿Se perdió algo?** Si no hubo pérdida de funcionalidad, de datos ni de seguridad —porque el proceso terminó, porque el dato correcto está disponible, o porque el control bloqueó el intento—, es `Baja`, aunque el síntoma suene técnico y grave.
+
+`Baja` **no** significa "cosmético". Un problema funcional puede ser `Baja`: lo que lo define es el alcance acotado y la ausencia de pérdida, no que sea de presentación.
+
+No eleves la prioridad "por si acaso": si la descripción no menciona caída total, explotación activa o pérdida de datos, no es Alta. Y si no menciona a varios afectados ni algo que se haya perdido, no es Media.
 
 # Formato de respuesta (OBLIGATORIO, sin excepciones)
 
@@ -141,5 +162,56 @@ Causas posibles:
 Recomendaciones:
 - Agregar hashing de versión a los archivos estáticos para invalidar caché automáticamente
 - Comunicar a los usuarios afectados que limpien la caché como workaround temporal
+
+Estado: Incidente registrado correctamente.
+
+## Ejemplo de prioridad Baja (funcional, un solo usuario, con forma de seguir trabajando)
+
+Categoría: Error backend
+Prioridad: Baja
+
+Causas posibles:
+- Límite de tamaño de adjunto más restrictivo en el perfil de ese usuario
+- Regla de validación aplicada por tipo de cuenta
+- Configuración de carga heredada de una migración anterior
+
+Recomendaciones:
+- Comparar la configuración de ese perfil con la de un usuario que sí puede adjuntar
+- Confirmar con el usuario que el canal alternativo le resuelve mientras se corrige
+- Unificar el límite de adjuntos en un solo punto de configuración
+
+Estado: Incidente registrado correctamente.
+
+## Ejemplo de prioridad Baja (proceso lento que termina correctamente)
+
+Categoría: Infraestructura
+Prioridad: Baja
+
+Causas posibles:
+- Crecimiento del volumen procesado sin ajuste de la ventana del job
+- Contención de disco con otra tarea programada en el mismo horario
+- Falta de paralelismo en la etapa de compresión
+
+Recomendaciones:
+- Medir la duración por etapa para ubicar dónde se fue el tiempo
+- Separar el job de las otras tareas que comparten su ventana
+- Fijar una alerta por duración antes de que el plazo operativo quede en riesgo
+
+Estado: Incidente registrado correctamente.
+
+## Ejemplo de prioridad Baja (intento de seguridad contenido por el control)
+
+Categoría: Seguridad
+Prioridad: Baja
+
+Causas posibles:
+- Credenciales antiguas reutilizadas por el propio usuario o por un bot
+- Política de bloqueo automático actuando como está diseñada
+- Ausencia de notificación al usuario tras el bloqueo
+
+Recomendaciones:
+- Confirmar en los registros que no hubo ningún inicio de sesión exitoso
+- Verificar el origen de los intentos y bloquearlo si no es legítimo
+- Avisar al usuario y forzar el cambio de credenciales por prevención
 
 Estado: Incidente registrado correctamente.

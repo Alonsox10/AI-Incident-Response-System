@@ -12,11 +12,11 @@
       "priority": "Alta",
       "possible_causes": [
         "Excepción no controlada en el endpoint /api/v1/pagos",
-        "Despliegue reciente con código defectuoso",
-        "Problemas de conexión con la base de datos durante el deploy"
+        "Despliegue reciente con configuración incorrecta",
+        "Problemas de conexión a la base de datos tras el deploy"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.73,
+      "duracion_s": 1.89,
       "error": null
     },
     "cat_ok": true,
@@ -35,11 +35,11 @@
       "priority": "Alta",
       "possible_causes": [
         "Error en la lógica de consulta de la API que mezcla los datos de los usuarios",
-        "Problema en la gestión de sesiones que permite acceder a datos de otros usuarios",
-        "Fallo en la base de datos que devuelve registros incorrectos"
+        "Problema de caché que devuelve datos incorrectos",
+        "Fallo en la validación de permisos para acceder a los datos de los usuarios"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.84,
+      "duracion_s": 1.63,
       "error": null
     },
     "cat_ok": true,
@@ -59,10 +59,10 @@
       "possible_causes": [
         "Error en la lógica de generación del reporte",
         "Problema en la consulta a la base de datos que causa duplicados",
-        "Falta de un mecanismo de deduplicación en el código"
+        "Falta de un índice único en la tabla de registros"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.48,
+      "duracion_s": 1.32,
       "error": null
     },
     "cat_ok": true,
@@ -81,11 +81,11 @@
       "priority": "Media",
       "possible_causes": [
         "Carga elevada en el servidor de autenticación durante horario pico",
-        "Problemas de rendimiento en la base de datos de usuarios",
-        "Falta de escalabilidad en el servicio de login"
+        "Timeout en la conexión a la base de datos de usuarios",
+        "Falta de optimización en el proceso de login"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.76,
+      "duracion_s": 1.34,
       "error": null
     },
     "cat_ok": true,
@@ -108,7 +108,7 @@
         "Fallo en la integración con el proveedor de servicios de correo"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.63,
+      "duracion_s": 1.33,
       "error": null
     },
     "cat_ok": true,
@@ -124,18 +124,18 @@
     },
     "obs": {
       "category": "Error backend",
-      "priority": "Media",
+      "priority": "Baja",
       "possible_causes": [
         "Configuración incorrecta del formato de fecha en el endpoint",
-        "Falta de conversión de UTC a la zona horaria local en el código",
-        "Error en la lógica que determina la zona horaria del usuario"
+        "Falta de conversión de huso horario en el backend",
+        "Error en la lógica que determina el huso horario del usuario"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 2.18,
+      "duracion_s": 1.29,
       "error": null
     },
     "cat_ok": true,
-    "pri_ok": false
+    "pri_ok": true
   },
   {
     "case": {
@@ -150,11 +150,11 @@
       "priority": "Alta",
       "possible_causes": [
         "Error en el código JavaScript que impide la carga del contenido",
-        "Problemas con la integración de la pasarela de pago",
-        "Falta de recursos estáticos necesarios para renderizar la página"
+        "Problemas de compatibilidad con la versión de Chrome",
+        "Falta de recursos estáticos que no se cargan correctamente"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.34,
+      "duracion_s": 1.54,
       "error": null
     },
     "cat_ok": true,
@@ -172,12 +172,12 @@
       "category": "Error frontend",
       "priority": "Media",
       "possible_causes": [
-        "Incompatibilidad del botón de exportar con Safari",
-        "Error de JavaScript específico en Safari",
-        "Problemas de caché en Safari que afectan la funcionalidad"
+        "Incompatibilidad del botón con el navegador Safari",
+        "Error en el script de exportación que no se ejecuta en Safari",
+        "Problemas de permisos o configuración en Safari que bloquean la acción"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.54,
+      "duracion_s": 1.29,
       "error": null
     },
     "cat_ok": true,
@@ -196,11 +196,11 @@
       "priority": "Media",
       "possible_causes": [
         "El estado del formulario no se guarda en el almacenamiento local del navegador",
-        "No se implementa un mecanismo de autosave para el formulario",
-        "El evento de cambio de pestaña provoca la pérdida de datos en el formulario"
+        "No se implementa un mecanismo de persistencia para los datos del formulario",
+        "El evento de cambio de pestaña no se maneja correctamente en la aplicación"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 2.13,
+      "duracion_s": 1.44,
       "error": null
     },
     "cat_ok": true,
@@ -220,10 +220,10 @@
       "possible_causes": [
         "Problema con la conexión WebSocket que actualiza los datos en tiempo real",
         "Error en la lógica de actualización automática del dashboard",
-        "Problemas de caché en el navegador impidiendo la actualización de datos"
+        "Configuración incorrecta del intervalo de actualización en el frontend"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.59,
+      "duracion_s": 1.62,
       "error": null
     },
     "cat_ok": true,
@@ -243,10 +243,10 @@
       "possible_causes": [
         "Caché del navegador desactualizada tras un nuevo release de CSS",
         "Falta de hash de versión en el nombre del archivo de estilos",
-        "Errores en el CSS que afectan la visualización del pie de página"
+        "Errores en el archivo CSS que afectan la maquetación del pie de página"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 3.08,
+      "duracion_s": 1.66,
       "error": null
     },
     "cat_ok": true,
@@ -264,12 +264,12 @@
       "category": "Error frontend",
       "priority": "Baja",
       "possible_causes": [
-        "CSS no adaptado para pantallas móviles",
-        "Falta de media queries en el diseño",
-        "Tamaño de fuente demasiado grande para el contenedor"
+        "Estilos CSS no adaptados para pantallas pequeñas",
+        "Falta de media queries para dispositivos móviles",
+        "Problemas de diseño responsivo en la interfaz"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.8,
+      "duracion_s": 1.26,
       "error": null
     },
     "cat_ok": true,
@@ -287,12 +287,12 @@
       "category": "Infraestructura",
       "priority": "Alta",
       "possible_causes": [
-        "Espacio en disco insuficiente para el crecimiento de la base de datos",
-        "Archivos de logs acumulándose sin rotación",
-        "Datos temporales no eliminados que ocupan espacio"
+        "Uso excesivo de espacio en disco por registros o datos temporales",
+        "Falta de limpieza programada de datos antiguos",
+        "Crecimiento inesperado de la base de datos debido a un aumento en la actividad de usuarios"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 2.52,
+      "duracion_s": 1.51,
       "error": null
     },
     "cat_ok": true,
@@ -311,11 +311,11 @@
       "priority": "Alta",
       "possible_causes": [
         "Falta de recursos en el clúster (CPU/memoria)",
-        "Error en la configuración del contenedor",
-        "Problema en la imagen del contenedor que causa fallos al iniciar"
+        "Error en la configuración del deployment",
+        "Problemas en la imagen del contenedor que causa fallos en el inicio"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.63,
+      "duracion_s": 1.48,
       "error": null
     },
     "cat_ok": true,
@@ -334,11 +334,11 @@
       "priority": "Alta",
       "possible_causes": [
         "El servidor está apagado o ha fallado físicamente",
-        "Problemas de red específicos para el servidor",
-        "Recursos del servidor (CPU, memoria) saturados impidiendo la respuesta"
+        "Problemas de red específicos para ese servidor",
+        "Recursos del servidor (CPU, memoria, disco) saturados o fallidos"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.39,
+      "duracion_s": 1.22,
       "error": null
     },
     "cat_ok": true,
@@ -356,9 +356,9 @@
       "category": "Infraestructura",
       "priority": "Media",
       "possible_causes": [
-        "Carga elevada en el servidor de reportes durante el cierre de mes",
-        "Recursos de CPU insuficientes para manejar la demanda",
-        "Configuración del servidor que limita el rendimiento"
+        "Carga elevada en el servidor durante el cierre de mes",
+        "Recursos de CPU insuficientes para el volumen de reportes",
+        "Configuración del servidor no optimizada para picos de carga"
       ],
       "current_step": "classifier_done",
       "duracion_s": 1.37,
@@ -381,10 +381,10 @@
       "possible_causes": [
         "Fugas de memoria en el servicio de catálogo",
         "Carga creciente de datos en el catálogo sin optimización",
-        "Configuración inadecuada de límites de memoria para el servicio"
+        "Configuración inadecuada de recursos para el servicio"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.33,
+      "duracion_s": 1.28,
       "error": null
     },
     "cat_ok": true,
@@ -400,18 +400,18 @@
     },
     "obs": {
       "category": "Infraestructura",
-      "priority": "Media",
+      "priority": "Baja",
       "possible_causes": [
-        "Recursos del servidor (CPU, memoria, disco) saturados durante el proceso de backup",
-        "Incremento en el volumen de datos a respaldar",
-        "Cambios en la configuración del job de backup que afectan su rendimiento"
+        "Crecimiento del volumen de datos a respaldar",
+        "Contención de disco con otra tarea programada en el mismo horario",
+        "Falta de paralelismo en el proceso de backup"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.24,
+      "duracion_s": 1.5,
       "error": null
     },
     "cat_ok": true,
-    "pri_ok": false
+    "pri_ok": true
   },
   {
     "case": {
@@ -427,10 +427,10 @@
       "possible_causes": [
         "Fallo en el router de la sucursal norte",
         "Problemas con el proveedor de internet en la sucursal norte",
-        "Configuración incorrecta de la red local en la sucursal norte"
+        "Configuración incorrecta en la red local de la sucursal norte"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.4,
+      "duracion_s": 1.36,
       "error": null
     },
     "cat_ok": true,
@@ -448,12 +448,12 @@
       "category": "Redes",
       "priority": "Alta",
       "possible_causes": [
-        "Fallo en el router principal de la oficina",
-        "Problemas con el proveedor de servicios de Internet (ISP)",
-        "Configuración incorrecta en el firewall que bloquea el tráfico saliente"
+        "Fallo en el router principal que conecta a Internet",
+        "Problema con el proveedor de servicios de Internet (ISP)",
+        "Configuración incorrecta en el firewall que bloquea el acceso externo"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 3.06,
+      "duracion_s": 1.46,
       "error": null
     },
     "cat_ok": true,
@@ -469,18 +469,18 @@
     },
     "obs": {
       "category": "Redes",
-      "priority": "Alta",
+      "priority": "Media",
       "possible_causes": [
-        "Problemas con el servidor de autenticación de la VPN",
-        "Configuración incorrecta en el cliente VPN de los usuarios remotos",
-        "Fallo en la conexión a Internet de los usuarios remotos"
+        "Problemas de configuración en el servidor VPN",
+        "Credenciales de usuario incorrectas o expiradas",
+        "Problemas de conectividad en la red del usuario remoto"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 4.09,
+      "duracion_s": 1.43,
       "error": null
     },
     "cat_ok": true,
-    "pri_ok": false
+    "pri_ok": true
   },
   {
     "case": {
@@ -495,11 +495,11 @@
       "priority": "Media",
       "possible_causes": [
         "Congestión en la red interna",
-        "Problemas con el switch o router que maneja la red local",
-        "Configuración incorrecta de la red interna"
+        "Problemas con el hardware de red (switches, routers)",
+        "Configuraciones de red incorrectas o ineficientes"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 2.18,
+      "duracion_s": 1.49,
       "error": null
     },
     "cat_ok": true,
@@ -518,11 +518,11 @@
       "priority": "Media",
       "possible_causes": [
         "Problemas de configuración en el servidor DNS interno",
-        "Alta carga en el servidor DNS que provoca lentitud en las resoluciones",
-        "Problemas de conectividad entre los clientes y el servidor DNS"
+        "Alta carga en el servidor DNS",
+        "Problemas de conectividad entre el cliente y el servidor DNS"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 2.02,
+      "duracion_s": 1.52,
       "error": null
     },
     "cat_ok": true,
@@ -538,18 +538,18 @@
     },
     "obs": {
       "category": "Redes",
-      "priority": "Media",
+      "priority": "Baja",
       "possible_causes": [
-        "Configuración incorrecta de la dirección IP",
-        "Problemas de conectividad en el dispositivo específico",
-        "Fallo en la configuración de la red local"
+        "Configuración de red incorrecta en el equipo del área de diseño",
+        "Problemas de conexión física o cableado",
+        "Dirección IP en el rango de direcciones privadas no asignadas correctamente"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.46,
+      "duracion_s": 1.2,
       "error": null
     },
     "cat_ok": true,
-    "pri_ok": false
+    "pri_ok": true
   },
   {
     "case": {
@@ -564,11 +564,11 @@
       "priority": "Alta",
       "possible_causes": [
         "Infección por ransomware en las estaciones de trabajo",
-        "Acceso no autorizado a las estaciones de trabajo",
-        "Falta de actualizaciones de seguridad en el software del sistema operativo"
+        "Acceso no autorizado a las máquinas",
+        "Falta de actualizaciones de seguridad en el software"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.16,
+      "duracion_s": 1.29,
       "error": null
     },
     "cat_ok": true,
@@ -587,11 +587,11 @@
       "priority": "Alta",
       "possible_causes": [
         "Acceso no autorizado a la cuenta del empleado",
-        "Compromiso de credenciales del empleado",
+        "Compromiso de credenciales del usuario",
         "Malware en el dispositivo del empleado"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.21,
+      "duracion_s": 1.43,
       "error": null
     },
     "cat_ok": true,
@@ -609,12 +609,12 @@
       "category": "Seguridad",
       "priority": "Alta",
       "possible_causes": [
-        "Exfiltración de datos sensibles por un empleado",
-        "Acceso no autorizado a la cuenta personal de Drive",
-        "Configuración incorrecta de políticas de DLP que permiten la transferencia de datos"
+        "Acceso no autorizado a la cuenta personal del usuario",
+        "Configuración inadecuada de las políticas de DLP",
+        "Fuga de información sensible por parte del área legal"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.51,
+      "duracion_s": 1.7,
       "error": null
     },
     "cat_ok": true,
@@ -633,11 +633,11 @@
       "priority": "Media",
       "possible_causes": [
         "Versión de OpenSSL desactualizada en los servidores",
-        "Configuración de seguridad inadecuada",
-        "Falta de monitoreo de actualizaciones de seguridad"
+        "Falta de un proceso de actualización regular de software",
+        "Configuración de seguridad inadecuada que permite el uso de versiones vulnerables"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.29,
+      "duracion_s": 1.35,
       "error": null
     },
     "cat_ok": true,
@@ -656,11 +656,11 @@
       "priority": "Media",
       "possible_causes": [
         "Regla de firewall mal configurada",
-        "Falta de monitoreo de conexiones externas",
-        "Configuración de seguridad inadecuada"
+        "Política de seguridad no actualizada",
+        "Falta de monitoreo de conexiones externas"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.04,
+      "duracion_s": 1.13,
       "error": null
     },
     "cat_ok": true,
@@ -676,17 +676,17 @@
     },
     "obs": {
       "category": "Seguridad",
-      "priority": "Media",
+      "priority": "Baja",
       "possible_causes": [
-        "Configuración del WAF demasiado restrictiva",
-        "Intentos de acceso no autorizados desde una IP específica",
-        "Posible ataque de fuerza bruta en curso"
+        "Intentos de acceso no autorizados desde múltiples direcciones IP",
+        "Configuración del WAF detectando patrones de ataque",
+        "Bots intentando acceder al portal de clientes"
       ],
       "current_step": "classifier_done",
-      "duracion_s": 1.35,
+      "duracion_s": 1.45,
       "error": null
     },
     "cat_ok": true,
-    "pri_ok": false
+    "pri_ok": true
   }
 ]
