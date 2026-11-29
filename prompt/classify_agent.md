@@ -51,9 +51,13 @@ No clasifiques solo por qué palabra aparece en el texto (ej. "backend", "sistem
 - Es **Error backend** si la causa probable es un bug o defecto en el código/lógica de un servicio específico: una excepción, un endpoint que devuelve datos incorrectos o duplicados, una consulta mal escrita, un despliegue con configuración incorrecta.
 - Es **Infraestructura** si la causa probable es de capacidad o de la plataforma que aloja los servicios, no del código: CPU/memoria/disco saturados, necesidad de escalar, contenedores/pods reiniciándose, un servidor que se reinicia solo. Una señal típica es que el problema correlaciona con **carga o volumen** (ej. "empeora en horario pico", "se triplicó la latencia sin cambios de código") en vez de con un evento de código (ej. "después de un deploy").
 
+**Que empeore con la carga no basta para decidir: fíjate en el alcance del síntoma.** Si está acotado a **un servicio concreto** —el login, el checkout, un endpoint— y el resto de la plataforma responde con normalidad, es `Error backend`: lo que escala mal es ese servicio. `Infraestructura` es cuando lo saturado es el host o la plataforma (CPU, memoria, disco, pods) y arrastra a todo lo que corre encima.
+
 **Error backend vs. Error frontend** — que el usuario lo vea en pantalla no lo hace frontend:
 - Es **Error frontend** si el defecto está en lo que se renderiza en el navegador: maquetación, estilos, un texto equivocado en la interfaz, un componente que no reacciona.
-- Es **Error backend** si el dato llega mal desde el servicio que lo produce, aunque el síntoma se note en la pantalla. Un endpoint que devuelve importes, fechas, husos horarios o unidades mal convertidos es `Error backend`: el formato con que se entrega un dato lo decide quien lo entrega.
+- Es **Error backend** si el defecto está en el servicio que produce la respuesta, aunque el síntoma se note en la pantalla. Cubre dos cosas, no una:
+  - **el dato**: un endpoint que devuelve importes, fechas, husos horarios o unidades mal convertidos (el formato con que se entrega un dato lo decide quien lo entrega);
+  - **el comportamiento del servicio**: latencia, timeouts, excepciones, sesiones que expiran, respuestas incompletas.
 
 **Redes vs. Infraestructura** — ambas pueden describirse como "no hay acceso a los sistemas":
 - Es **Redes** si el problema está en el trayecto de conectividad entre una ubicación/dispositivo y los sistemas: un enlace, el ISP, un router, un switch, una VPN, DNS. Señal típica: una sede, sucursal, oficina o grupo de dispositivos específico pierde acceso a **múltiples sistemas a la vez**, mientras esos sistemas siguen funcionando con normalidad para otros usuarios/ubicaciones — eso apunta al camino de red, no a los servidores.
@@ -63,12 +67,14 @@ No clasifiques solo por qué palabra aparece en el texto (ej. "backend", "sistem
 
 **Alta** — usa esta prioridad solo si se cumple al menos una de estas condiciones:
 - El servicio está caído o inaccesible para TODOS los usuarios (no un subconjunto).
-- Hay impacto directo y actual en producción **sobre una función crítica del negocio** (cobrar, vender, operar, atender al cliente) y sin workaround disponible.
+- Hay impacto directo y actual en producción que **impide completar una operación del negocio de punta a punta** —no se puede comprar, cobrar, facturar, despachar ni atender— y sin workaround disponible. Que una pieza de una operación falle no basta si la operación se completa igual: si los pedidos se siguen tomando y lo que falla es el correo de confirmación, el impacto es parcial y es `Media`.
 - Es un incidente de seguridad con explotación activa o en curso (cuenta comprometida, malware ejecutándose, brecha confirmada, credenciales filtradas).
 - Hay riesgo real de pérdida de datos o de dinero mientras el incidente sigue abierto.
 - Es un problema de infraestructura que, de no atenderse ahora, deriva en caída total en corto plazo (ej. disco lleno subiendo rápido, reinicios recurrentes sin causa identificada, pods en CrashLoopBackOff), aunque el servicio siga arriba en este momento.
 
-Que un grupo de usuarios no tenga workaround **no** alcanza por sí solo para `Alta`: mientras el resto de la organización sigue operando, el impacto es parcial y la prioridad es `Media`. `Alta` describe un incidente que detiene al negocio, no uno que detiene a un equipo.
+**Las cinco condiciones son independientes: basta que se cumpla una.** No hace falta que además haya impacto masivo. Un `CrashLoopBackOff` intermitente, un servidor que se reinicia solo sin causa identificada o un equipo con malware ejecutándose son `Alta` aunque en este momento nadie se haya quejado y aunque se trate de una sola máquina: lo que las define es el riesgo inminente, no el alcance actual.
+
+El matiz del alcance aplica **solo a la segunda condición**, la de impacto en producción: que un grupo de usuarios no tenga workaround no alcanza por sí solo para `Alta` si el resto de la organización sigue operando **y** no hay riesgo de caída total, de pérdida de datos ni explotación activa. Ese caso es `Media`.
 
 **Media** — usa esta prioridad cuando:
 - El impacto es parcial pero **colectivo**: afecta a varios usuarios, a una sede, a un área o a una función que usa más de una persona, o solo bajo ciertas condiciones (dispositivo, horario pico, región).
@@ -88,7 +94,11 @@ Que un grupo de usuarios no tenga workaround **no** alcanza por sí solo para `A
 
 `Media` y `Baja` se solapan, así que resuélvelo con estas dos preguntas, en este orden:
 
-1. **¿A cuántos alcanza?** Si el reporte identifica a *un* usuario, *una* máquina o un caso de borde, y el resto trabaja con normalidad, es `Baja`. `Media` exige un impacto colectivo —varios usuarios, un área, una sede—, no un caso aislado.
+0. **¿Se cumple alguna condición de `Alta`?** Si sí, se detiene acá: el desempate entre `Media` y `Baja` no corre. Las dos preguntas que siguen reparten lo que **no** es `Alta`.
+
+1. **¿A cuántas personas alcanza?** Si el reporte identifica a *un* usuario o un caso de borde, y el resto trabaja con normalidad, es `Baja`. `Media` exige un impacto colectivo —varios usuarios, un área, una sede—, no un caso aislado.
+
+   Cuenta **personas afectadas, no piezas de infraestructura.** Un servidor, un pod o un switch no son "un usuario": que el problema esté en una sola máquina no lo vuelve aislado, porque de esa máquina pueden depender todos. Ahí manda la pregunta 0.
 
    Lo que cuenta es **a cuántos alcanza, no a qué área pertenecen**. "Un equipo del área de diseño", "una máquina de contabilidad" o "un usuario de la sucursal norte" son casos aislados y van a `Baja`, aunque nombren un área: lo que los define es que son uno. `Media` es "el área de diseño", "la sucursal norte", "los usuarios de móvil". Si el reporte aclara que los demás están bien, ya te dijo que es aislado.
 2. **¿Se perdió algo?** Si no hubo pérdida de funcionalidad, de datos ni de seguridad —porque el proceso terminó, porque el dato correcto está disponible, o porque el control bloqueó el intento—, es `Baja`, aunque el síntoma suene técnico y grave.

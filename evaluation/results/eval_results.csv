@@ -1,0 +1,538 @@
+id,expected_category,got_category,category_match,expected_priority,got_priority,priority_match,causes_score,causes_hits,causes_missing,judge_relevancia,judge_accionabilidad,judge_fundamentacion,judge_completitud,judge_comentario,recommendations
+TC-01,Error backend,Error backend,True,Alta,Alta,True,0.75,"deploy, conexión, excepción",variable de entorno,5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren tanto diagnóstico como resolución del incidente.","### Diagnóstico
+
+El error 500 (Internal Server Error) en el endpoint `/api/v1/pagos` que comenzó a ocurrir justo después de un despliegue a producción puede deberse a varias causas comunes:
+
+1. **Excepción no controlada en el backend**: Es posible que el nuevo código introducido en el despliegue contenga errores que no se manejan adecuadamente, lo que provoca que el servidor no pueda procesar la solicitud.
+2. **Configuración incorrecta tras el despliegue**: Cambios en la configuración del servidor o en las dependencias pueden haber causado que el servicio no funcione como se esperaba.
+3. **Base de datos inaccesible**: Si el endpoint depende de una base de datos y esta no está disponible o no acepta conexiones, se generará un error 500.
+4. **Espacio en disco lleno**: Si el servidor de aplicaciones se queda sin espacio en disco, puede provocar fallos en la ejecución de la aplicación.
+
+### Recomendaciones
+
+Para resolver el problema, se sugieren los siguientes pasos:
+
+1. **Revisar los logs de la aplicación**: Accede a los logs del servidor (IIS, Apache, Nginx, etc.) para identificar el stack trace del error y determinar la causa exacta.
+2. **Verificar la base de datos**: Asegúrate de que el servidor de base de datos esté activo y que el endpoint pueda conectarse a él. Realiza pruebas de conexión si es necesario.
+3. **Comprobar la configuración del despliegue**: Revisa los cambios realizados en la configuración durante el último despliegue. Asegúrate de que no haya configuraciones faltantes o incorrectas.
+4. **Espacio en disco**: Verifica que el servidor de aplicaciones tenga suficiente espacio en disco. Si está lleno, libera espacio o aumenta la capacidad.
+5. **Rollback del despliegue**: Si no puedes identificar rápidamente el problema, considera hacer un rollback al último despliegue que funcionaba correctamente.
+6. **Incrementar el nivel de logging**: Si es posible, aumenta temporalmente el nivel de logging para capturar más detalles sobre el error.
+
+### Referencias
+
+Las recomendaciones se basan en la documentación técnica sobre errores 500 en aplicaciones web y en incidentes históricos similares que indican que estos pasos son efectivos para diagnosticar y resolver problemas tras un despliegue."
+TC-02,Error backend,Error backend,True,Media,Media,True,0.75,"timeout, conexión, base de datos",pool,5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren todos los aspectos del incidente reportado.","### Diagnóstico
+
+Los problemas reportados por los usuarios, donde el login tarda más de 30 segundos y las sesiones expiran antes de completar la autenticación, pueden deberse a varias causas:
+
+1. **Problemas de rendimiento del servidor de autenticación**: Si el servidor que maneja las solicitudes de autenticación está experimentando alta carga de CPU o problemas de red, esto puede causar lentitud en el proceso de login.
+2. **Desincronización de tiempo**: Si hay una diferencia significativa en la sincronización de tiempo entre el servidor de autenticación y los clientes, esto puede provocar fallos en la autenticación, incluyendo expiraciones prematuras de sesión.
+3. **Problemas con el Identity Provider (IdP)**: Si se utiliza un sistema de Single Sign-On (SSO) o SAML, un certificado vencido o metadatos desactualizados pueden causar problemas de autenticación.
+4. **Problemas de red**: La saturación del ancho de banda o problemas de conectividad pueden afectar la velocidad de respuesta del servidor de autenticación.
+
+### Recomendaciones
+
+1. **Verificar el estado del servidor de autenticación**:
+   - Monitorear la carga de CPU y memoria del servidor que maneja la autenticación. Utilizar herramientas como `top` o `htop` en Linux, o el Administrador de tareas en Windows.
+   - Revisar los logs del servidor para identificar cualquier error o advertencia que pueda estar relacionado con la autenticación.
+
+2. **Comprobar la sincronización de tiempo**:
+   - Asegurarse de que todos los servidores y clientes estén sincronizados con un servidor NTP. La diferencia de tiempo no debe exceder los 2 minutos.
+
+3. **Revisar el estado del Identity Provider (IdP)**:
+   - Si se utiliza SSO, verificar que el IdP (como Okta, Azure AD, etc.) esté operativo y que no haya problemas conocidos.
+   - Comprobar que los certificados SAML no estén vencidos y que los metadatos estén actualizados.
+
+4. **Analizar la red**:
+   - Verificar si hay saturación de ancho de banda en la red que pueda estar afectando la comunicación con el servidor de autenticación.
+   - Utilizar herramientas de monitoreo de red para identificar posibles cuellos de botella.
+
+5. **Implementar acceso alternativo**:
+   - Como medida temporal, habilitar el acceso directo con usuario y contraseña mientras se resuelven los problemas de SSO.
+
+### Referencias
+
+- Las recomendaciones sobre la verificación del estado del IdP y la sincronización de tiempo provienen de incidentes históricos relacionados con problemas de autenticación y SSO.
+- La revisión de la carga del servidor y la red se basa en prácticas comunes de troubleshooting para problemas de rendimiento en sistemas de autenticación."
+TC-03,Error backend,Error backend,True,Media,Media,True,0.0,,"duplicado, query, migración, caché",5,5,4,5,"Las recomendaciones son específicas, accionables y cubren diagnóstico y solución, aunque la fundamentación podría beneficiarse de más referencias.","### Diagnóstico
+La API de reportes financieros está devolviendo registros duplicados, lo que puede ser causado por varios factores, especialmente tras una actualización del servicio de facturación. Las causas más probables incluyen:
+
+1. **Problemas en la lógica de la API**: La actualización podría haber introducido errores en la lógica que maneja la generación de reportes, provocando que se incluyan registros duplicados.
+2. **Cambios en la base de datos**: Si la estructura de la base de datos fue alterada durante la actualización, esto podría afectar cómo se consultan y devuelven los datos.
+3. **Problemas de sincronización**: Si la API depende de otros servicios o bases de datos que no están sincronizados correctamente, esto podría resultar en duplicados.
+
+### Recomendaciones
+1. **Revisar la lógica de la API**: Verifica el código de la API para identificar cualquier cambio reciente que pueda haber afectado la forma en que se generan los reportes. Asegúrate de que se implementen controles para evitar duplicados.
+   
+2. **Auditar la base de datos**: Realiza una auditoría de la base de datos para verificar si hay registros duplicados en la fuente de datos. Esto puede incluir la ejecución de consultas SQL para identificar y eliminar duplicados.
+
+3. **Verificar la sincronización de servicios**: Asegúrate de que todos los servicios y bases de datos que la API utiliza estén correctamente sincronizados y funcionando como se espera.
+
+4. **Implementar pruebas de regresión**: Si no se han realizado pruebas de regresión después de la actualización, es recomendable implementarlas para asegurar que los cambios no hayan introducido nuevos errores.
+
+5. **Monitorear el rendimiento de la API**: Implementa un sistema de monitoreo para detectar anomalías en el comportamiento de la API, lo que puede ayudar a identificar problemas futuros rápidamente.
+
+### Referencias
+Las recomendaciones se basan en el análisis de problemas comunes en APIs y la lógica de manejo de datos, dado que no se encontraron documentos relevantes en la base de conocimiento ni incidentes históricos similares que se relacionen directamente con el problema reportado."
+TC-04,Error backend,Error backend,True,Baja,Media,False,0.25,smtp,"cola, worker, silencioso",5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren todos los aspectos del incidente.","### Diagnóstico
+
+El incidente reportado indica que el servicio de notificaciones ha dejado de enviar correos de confirmación sin mostrar errores visibles en los logs. Esto puede deberse a varias causas:
+
+1. **Cola de correo saturada**: Los correos pueden estar quedando en cola debido a un alto volumen de mensajes o problemas en el servidor de correo.
+2. **Configuración del servidor SMTP**: Puede haber un problema con la configuración del servidor SMTP que impida el envío de correos.
+3. **Filtros antispam**: Los correos pueden estar siendo bloqueados por filtros antispam, ya sea en el servidor de correo o en el cliente de correo del destinatario.
+4. **Problemas de espacio en disco**: Si el servidor de correo está lleno, puede que no pueda procesar nuevos correos.
+5. **Certificados TLS/SSL**: Un certificado vencido puede impedir la conexión segura necesaria para el envío de correos.
+
+### Recomendaciones
+
+1. **Revisar el estado del servidor de correo**:
+   - Verifica que el servicio de correo (como Exchange, Postfix, SendGrid) esté activo y funcionando correctamente.
+   
+2. **Comprobar la cola de mensajes**:
+   - Accede a la cola de mensajes pendientes y verifica si hay correos atascados. Esto puede hacerse mediante comandos específicos según el servidor de correo que estés utilizando.
+
+3. **Verificar los logs del servidor de correo**:
+   - Aunque no se reportan errores visibles, incrementa temporalmente el nivel de logging para capturar más detalles sobre el proceso de envío de correos.
+
+4. **Revisar filtros antispam**:
+   - Asegúrate de que los correos no estén siendo bloqueados por filtros antispam. Revisa las reglas y configuraciones de los filtros.
+
+5. **Comprobar el espacio en disco**:
+   - Verifica que el servidor de correo tenga suficiente espacio en disco. Si está lleno, libera espacio eliminando logs antiguos o moviendo backups.
+
+6. **Validar certificados TLS/SSL**:
+   - Asegúrate de que los certificados TLS/SSL del servidor SMTP sean válidos y no estén vencidos.
+
+### Referencias
+
+- Las recomendaciones sobre la revisión del estado del servidor de correo y la cola de mensajes provienen de incidentes históricos similares donde se identificaron problemas de saturación y configuración del servidor SMTP.
+- La verificación de filtros antispam y certificados TLS/SSL es una práctica común en la resolución de problemas de envío de correos."
+TC-05,Error frontend,Error frontend,True,Alta,Alta,True,0.5,"javascript, versión","bundle, consola",5,5,4,5,"Las recomendaciones son específicas, accionables y cubren tanto diagnóstico como soluciones posibles, aunque la fundamentación podría beneficiarse de más referencias a documentación o casos previos.","No se encontraron documentos relevantes en la base de conocimiento ni incidentes similares en el historial. Sin embargo, basándome en mi conocimiento técnico, aquí tienes un diagnóstico y recomendaciones para abordar el problema de la página de checkout que se queda en blanco en Chrome después de una actualización del sitio web.
+
+### Diagnóstico
+1. **Errores de JavaScript**: Es posible que la actualización haya introducido errores en el código JavaScript que impidan que la página se cargue correctamente.
+2. **Problemas de compatibilidad**: La actualización podría haber afectado la compatibilidad con ciertas versiones de Chrome o con extensiones del navegador.
+3. **Recursos no cargados**: Archivos CSS o JS necesarios para el funcionamiento de la página podrían no estar cargándose correctamente, ya sea por rutas incorrectas o problemas en el servidor.
+4. **Caché del navegador**: A veces, el caché del navegador puede causar problemas al cargar nuevas versiones de una página.
+
+### Recomendaciones
+1. **Verificar la consola de desarrollador**: Abre la consola de desarrollador en Chrome (F12 o Ctrl+Shift+I) y revisa si hay errores de JavaScript que se estén generando al cargar la página de checkout.
+2. **Limpiar caché del navegador**: Pide a los usuarios que limpien la caché de su navegador o prueba en modo incógnito para descartar problemas de caché.
+3. **Revisar archivos de recursos**: Asegúrate de que todos los archivos CSS y JS necesarios estén correctamente referenciados y accesibles en el servidor.
+4. **Desactivar extensiones**: Pide a los usuarios que desactiven temporalmente las extensiones del navegador para ver si alguna de ellas está causando el problema.
+5. **Pruebas en otros navegadores**: Verifica si el problema persiste en otros navegadores para determinar si es un problema específico de Chrome.
+
+Si después de seguir estas recomendaciones el problema persiste, considera revertir la actualización temporalmente mientras se investiga más a fondo."
+TC-06,Error frontend,Error frontend,True,Media,Media,True,0.25,móvil,"evento, css, responsive",5,5,4,5,"Las recomendaciones son específicas para el problema reportado, son concretas y ejecutables, aunque la fundamentación podría mejorar con más referencias específicas.","### Diagnóstico
+Dado que no se encontraron documentos relevantes en la base de conocimiento ni incidentes similares en el historial, podemos considerar algunas causas comunes para el problema del botón de 'Guardar' que no responde en dispositivos móviles:
+
+1. **Problemas de compatibilidad**: Puede que el formulario no esté optimizado para ciertos navegadores móviles o versiones de sistemas operativos.
+2. **Errores de JavaScript**: Si hay scripts que manejan la funcionalidad del botón, podrían estar fallando en dispositivos móviles.
+3. **Problemas de diseño responsivo**: Elementos del formulario podrían estar superpuestos o mal alineados, impidiendo que el botón sea clickeable.
+4. **Conexión a Internet**: Una conexión inestable podría estar afectando la capacidad de enviar datos al servidor.
+
+### Recomendaciones
+1. **Verificar compatibilidad**: Asegúrate de que el formulario sea compatible con los navegadores móviles más comunes (Chrome, Safari, Firefox) y prueba en diferentes dispositivos.
+2. **Revisar la consola de JavaScript**: Utiliza las herramientas de desarrollo del navegador en un dispositivo móvil para verificar si hay errores de JavaScript que se estén produciendo al intentar hacer clic en el botón.
+3. **Probar el diseño responsivo**: Asegúrate de que el diseño del formulario se adapte correctamente a diferentes tamaños de pantalla. Utiliza herramientas como Chrome DevTools para simular dispositivos móviles.
+4. **Comprobar la conexión a Internet**: Asegúrate de que la conexión a Internet sea estable y prueba el formulario en diferentes redes (Wi-Fi y datos móviles).
+5. **Realizar pruebas de usuario**: Si es posible, realiza pruebas con usuarios reales en dispositivos móviles para identificar el problema en un entorno real.
+
+### Referencias
+Las recomendaciones se basan en el conocimiento técnico general sobre problemas comunes en formularios web y su comportamiento en dispositivos móviles, dado que no se encontraron recursos específicos en la base de conocimiento."
+TC-07,Error frontend,Error frontend,True,Media,Media,True,0.25,render,"api, null, consola",5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren tanto diagnóstico como soluciones.","### Diagnóstico
+El error 'undefined' en la consola del navegador puede indicar que hay un problema en el código JavaScript que se está ejecutando en el dashboard. Esto puede ser causado por varias razones, como:
+
+1. **Datos no disponibles**: Si el dashboard intenta cargar datos que no están disponibles o que no se han inicializado correctamente, puede resultar en un error 'undefined'.
+2. **Errores en el código**: Puede haber un error en el código que maneja la carga de los gráficos, como una variable no definida o un problema en la lógica de renderizado.
+3. **Problemas de conexión**: Si el dashboard depende de una API o servicio externo para obtener datos y hay un problema de conexión, esto también puede causar errores.
+
+### Recomendaciones
+1. **Revisar la consola del navegador**: Verifica si hay más detalles sobre el error 'undefined'. Esto puede proporcionar pistas sobre qué parte del código está fallando.
+2. **Verificar la fuente de datos**: Asegúrate de que los datos necesarios para los gráficos estén disponibles y que las llamadas a la API (si las hay) estén funcionando correctamente.
+3. **Revisar el código del dashboard**: Inspecciona el código JavaScript que maneja la carga de los gráficos. Busca variables no definidas o errores en la lógica que puedan estar causando el problema.
+4. **Rollback de cambios recientes**: Si se han realizado cambios recientes en el código o en la configuración del entorno, considera hacer un rollback a la versión anterior que funcionaba correctamente, similar a lo que se hizo en un incidente histórico donde un deployment introdujo un error debido a una variable de entorno incorrecta.
+
+### Referencias
+- Las recomendaciones sobre el rollback provienen de un incidente histórico donde un error en el deployment causó problemas en la aplicación."
+TC-08,Error frontend,Error frontend,True,Baja,Baja,True,1.0,"caché, css, versión, hash",,5,5,4,5,"Las recomendaciones son específicas, accionables y cubren diagnóstico y solución, aunque la fundamentación podría incluir más referencias.","### Diagnóstico
+El problema reportado, donde el sitio muestra estilos rotos (CSS) únicamente para los usuarios que no han limpiado la caché del navegador, sugiere que puede haber cambios recientes en los archivos CSS que no se están reflejando para aquellos usuarios que tienen versiones antiguas almacenadas en su caché. Esto puede ocurrir si:
+
+1. **Actualización de CSS sin versionado**: Si se han realizado cambios en los archivos CSS sin cambiar el nombre del archivo o sin implementar un sistema de versionado, los navegadores pueden seguir utilizando la versión en caché.
+2. **Configuración de caché del servidor**: La configuración del servidor puede estar permitiendo que los archivos CSS se almacenen en caché por un período prolongado, lo que impide que los usuarios vean los cambios recientes.
+3. **Problemas de compatibilidad**: Puede haber problemas de compatibilidad con ciertos navegadores que no están interpretando correctamente los estilos CSS más recientes.
+
+### Recomendaciones
+1. **Implementar versionado de archivos CSS**: Asegúrate de que cada vez que se realice un cambio en el CSS, el archivo tenga un nombre diferente o se le añada un parámetro de versión en la URL (por ejemplo, `styles.css?v=1.1`). Esto forzará a los navegadores a descargar la nueva versión.
+   
+2. **Revisar la configuración de caché del servidor**: Verifica la configuración de caché en el servidor web. Asegúrate de que los encabezados de caché estén configurados adecuadamente para los archivos CSS, permitiendo que se actualicen con frecuencia.
+
+3. **Instrucciones para usuarios**: Comunica a los usuarios que limpien su caché si están experimentando problemas. Esto puede ser una solución temporal mientras se implementan cambios más permanentes.
+
+4. **Pruebas de compatibilidad**: Realiza pruebas en diferentes navegadores y dispositivos para asegurarte de que los estilos se aplican correctamente y no hay problemas de compatibilidad.
+
+### Referencias
+Las recomendaciones se basan en prácticas comunes de desarrollo web y gestión de caché, dado que no se encontraron documentos relevantes ni incidentes similares en la base de conocimiento."
+TC-09,Infraestructura,Infraestructura,True,Alta,Alta,True,0.25,memoria,"recursos, proceso, logs",5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren todos los aspectos del diagnóstico y solución del problema.","### Diagnóstico
+
+El problema reportado, donde el servidor de aplicaciones se reinicia solo cada 2 horas sin razón aparente en los logs, puede deberse a varias causas:
+
+1. **Problemas de Hardware**: Fallos en la fuente de alimentación, sobrecalentamiento o problemas en la memoria RAM pueden causar reinicios inesperados.
+2. **Configuraciones de Software**: Un proceso que consume excesivos recursos (CPU o memoria) podría estar causando que el sistema se reinicie automáticamente.
+3. **Actualizaciones o Jobs Programados**: Es posible que haya un job programado que esté causando el reinicio, similar a un incidente histórico donde un proceso de reindexación de base de datos se ejecutó fuera de horario.
+4. **Fallas en el Sistema Operativo**: Problemas con drivers o actualizaciones recientes pueden provocar inestabilidad en el servidor.
+
+### Recomendaciones
+
+1. **Verificar el Hardware**:
+   - Revisa el estado físico del servidor, incluyendo la temperatura y la fuente de alimentación.
+   - Utiliza herramientas de diagnóstico para comprobar la salud de la RAM y otros componentes críticos.
+
+2. **Monitorear Recursos**:
+   - Implementa un monitoreo de CPU y memoria para identificar si hay picos de uso antes de los reinicios.
+   - Usa herramientas como `top` o `htop` en Linux, o el Administrador de Tareas en Windows, para identificar procesos que consumen recursos excesivos.
+
+3. **Revisar Jobs Programados**:
+   - Verifica si hay tareas programadas que se ejecutan cada 2 horas. Reprograma cualquier tarea que pueda estar causando el reinicio.
+   - Considera aplicar `renice` a procesos que consumen muchos recursos para reducir su prioridad.
+
+4. **Revisar Logs del Sistema**:
+   - Aunque mencionas que no hay razones aparentes en los logs, asegúrate de revisar los logs del sistema operativo y de aplicaciones para cualquier mensaje de error que pueda estar relacionado con los reinicios.
+   - Considera habilitar un nivel de logging más detallado temporalmente para capturar más información.
+
+5. **Actualizar Drivers y Sistema Operativo**:
+   - Asegúrate de que todos los drivers y el sistema operativo estén actualizados a la última versión estable.
+
+### Referencias
+
+- Las recomendaciones sobre la verificación de hardware y monitoreo de recursos se basan en mi conocimiento técnico.
+- La revisión de jobs programados y la aplicación de `renice` se derivan de un incidente histórico donde un proceso de reindexación causó problemas similares."
+TC-10,Infraestructura,Infraestructura,True,Alta,Alta,True,0.75,"disco, logs, rotación",espacio,5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren el diagnóstico y solución del problema completamente.","### Diagnóstico
+El servidor donde se almacenan los logs está al 95% de uso, lo que indica que el espacio en disco se está agotando rápidamente. Esto puede ser causado por la acumulación de logs, archivos temporales, o backups locales que no han sido gestionados adecuadamente. En incidentes históricos similares, se ha observado que el crecimiento descontrolado de logs de auditoría y backups locales ha llevado a situaciones críticas donde el disco alcanza el 100% de uso, causando fallos en los servicios.
+
+### Recomendaciones
+1. **Identificar el uso del disco**:
+   - Ejecutar el comando `du -sh /*` en Linux o utilizar herramientas como WinDirStat en Windows para identificar qué directorios están consumiendo más espacio.
+
+2. **Limpiar archivos innecesarios**:
+   - Eliminar logs rotativos antiguos y archivos temporales en directorios como `/tmp` (Linux) o `C:\Windows\Temp` (Windows).
+   - Considerar la eliminación de logs que tengan más de 30 días, si no son necesarios para auditoría.
+
+3. **Archivar o mover logs**:
+   - Mover logs viejos a un almacenamiento secundario (como un NAS o servicios en la nube como S3 o Azure Blob) para liberar espacio en el disco principal.
+
+4. **Revisar backups locales**:
+   - Verificar si hay backups locales que no han sido eliminados y moverlos al destino correcto para evitar que ocupen espacio innecesario.
+
+5. **Configurar alertas de monitoreo**:
+   - Implementar alertas para el uso del disco al 75% y 85% para prevenir futuros problemas de espacio.
+
+6. **Ampliar el volumen**:
+   - Si es posible, considerar la ampliación del volumen del disco (por ejemplo, usando LVM en Linux o la opción de ""Expandir volumen"" en Windows).
+
+### Referencias
+- Las recomendaciones se basan en la documentación técnica recuperada y en incidentes históricos donde se resolvieron problemas similares de espacio en disco, específicamente el caso donde se liberó espacio borrando logs rotativos y moviendo backups locales al NAS."
+TC-11,Infraestructura,Error backend,False,Media,Media,True,0.75,"cpu, carga, recursos",escalado,5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren tanto diagnóstico como soluciones.","### Diagnóstico
+
+La latencia de respuesta del backend ha aumentado significativamente, especialmente durante el horario pico. Las causas probables pueden incluir:
+
+1. **Carga elevada en el servidor**: Un aumento en el tráfico o procesos que consumen muchos recursos (CPU/RAM) pueden causar lentitud.
+2. **Problemas en la base de datos**: Consultas lentas, bloqueos o falta de recursos en el servidor de base de datos pueden impactar el rendimiento del backend.
+3. **Configuraciones incorrectas**: Cambios recientes en la configuración del servidor o en el código de la aplicación pueden haber introducido ineficiencias.
+4. **Recursos saturados**: Espacio en disco lleno o falta de memoria pueden causar que el servidor no responda adecuadamente.
+
+### Recomendaciones
+
+1. **Monitoreo de Recursos**:
+   - Verifica el uso de CPU y RAM en el servidor backend. Usa herramientas como `top` o `htop` en Linux, o el Administrador de Tareas en Windows.
+   - Revisa el uso de disco para asegurarte de que no esté lleno. Usa comandos como `df -h` en Linux.
+
+2. **Revisión de Consultas a la Base de Datos**:
+   - Identifica consultas lentas utilizando logs de consultas lentas (slow query log) o herramientas de monitoreo de base de datos.
+   - Revisa si hay bloqueos activos en la base de datos que puedan estar causando latencia.
+
+3. **Optimización de Procesos**:
+   - Si hay procesos programados (como reindexaciones o backups) que se ejecutan durante el horario pico, considera reprogramarlos para horarios de menor carga.
+   - Evalúa la posibilidad de aplicar `renice` a procesos que consumen muchos recursos para reducir su prioridad.
+
+4. **Configuración de Alertas**:
+   - Configura alertas para el uso de recursos (CPU, RAM, disco) para detectar problemas antes de que afecten el rendimiento.
+
+5. **Revisión de Logs**:
+   - Revisa los logs del servidor backend y de la base de datos para identificar errores o advertencias que puedan dar pistas sobre la causa de la latencia.
+
+### Referencias
+
+- Las recomendaciones sobre la revisión de recursos y optimización de procesos se basan en incidentes históricos donde la carga elevada y problemas de base de datos causaron latencia en el rendimiento (Incidente histórico 1 y 2).
+- La importancia de la revisión de logs y la configuración de alertas se deriva de prácticas recomendadas en la gestión de infraestructura y aplicaciones."
+TC-12,Infraestructura,Infraestructura,True,Alta,Alta,True,0.5,"pod, memoria","healthcheck, reinicio",5,5,4,5,"Las recomendaciones son específicas, accionables y cubren diagnóstico y solución, aunque la fundamentación podría incluir más referencias documentadas.","### Diagnóstico
+El estado `CrashLoopBackOff` en los pods de Kubernetes indica que los contenedores están fallando repetidamente al iniciar. Esto puede deberse a varias razones, como:
+
+1. **Problemas de configuración**: Variables de entorno incorrectas o configuraciones de volumen que no se pueden montar.
+2. **Dependencias no disponibles**: Servicios o bases de datos que no están accesibles en el momento del inicio del pod.
+3. **Recursos insuficientes**: Falta de CPU o memoria, lo que provoca que el contenedor no pueda iniciar correctamente.
+4. **Errores en la aplicación**: Excepciones no controladas en el código de la aplicación que causan que el contenedor se cierre.
+
+### Recomendaciones
+1. **Revisar los logs del pod**: Ejecuta el comando `kubectl logs <nombre-del-pod>` para obtener información sobre por qué el contenedor está fallando. Esto puede proporcionar pistas sobre errores en la aplicación o problemas de configuración.
+   
+2. **Verificar la configuración del pod**: Asegúrate de que todas las variables de entorno y configuraciones de volumen estén correctamente definidas. Puedes usar `kubectl describe pod <nombre-del-pod>` para revisar la configuración.
+
+3. **Comprobar dependencias**: Asegúrate de que todos los servicios y bases de datos a los que el pod intenta conectarse estén disponibles y funcionando correctamente.
+
+4. **Ajustar recursos**: Si sospechas que el problema es debido a recursos insuficientes, considera aumentar los límites de CPU y memoria en la definición del pod.
+
+5. **Implementar un manejo de errores**: Si el problema es causado por errores en la aplicación, revisa el código para manejar excepciones adecuadamente y evitar que el contenedor se cierre inesperadamente.
+
+### Referencias
+Las recomendaciones se basan en el análisis de incidentes históricos similares, donde se identificaron problemas de configuración y recursos como causas comunes de fallos en servicios. Aunque no se encontraron documentos específicos en la base de conocimiento, la experiencia previa sugiere que estos pasos son efectivos para resolver problemas de `CrashLoopBackOff`."
+TC-13,Redes,Redes,True,Alta,Alta,True,0.25,router,"enlace, isp, conectividad",5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren el diagnóstico y resolución del problema de manera completa.","### Diagnóstico
+
+Los usuarios de la sucursal norte no pueden acceder a los sistemas internos, lo que puede deberse a varias causas. Basado en incidentes históricos y documentación técnica, las causas más probables son:
+
+1. **Fallo en la conectividad de red**: Similar a un incidente anterior donde toda una oficina perdió acceso a Internet debido a la caída del enlace WAN del ISP. Esto puede incluir problemas con el router perimetral o el proveedor de servicios de Internet.
+2. **Problemas con el servidor DHCP**: Si los equipos no están recibiendo direcciones IP adecuadas, podrían estar mostrando direcciones APIPA (169.254.x.x), lo que indica que no se ha asignado una dirección IP.
+3. **Saturación de ancho de banda**: Si hay un alto tráfico en la red, esto podría causar lentitud o falta de acceso a los sistemas internos.
+
+### Recomendaciones
+
+1. **Verificar la conectividad de red**:
+   - Comprobar los LEDs del router perimetral para asegurarse de que el enlace WAN esté activo.
+   - Reiniciar el router/módem del ISP (apagar durante 30 segundos y encender).
+   - Realizar un ping a una dirección externa (por ejemplo, 8.8.8.8) desde un equipo de prueba para confirmar la conectividad.
+
+2. **Revisar el estado del servidor DHCP**:
+   - Ejecutar `ipconfig /all` en un equipo afectado para verificar si se está recibiendo una dirección IP válida.
+   - Comprobar el servicio DHCP en el servidor para asegurarse de que esté en ejecución y que no se haya agotado el rango de direcciones.
+
+3. **Monitorear el tráfico de red**:
+   - Conectarse a un switch gestionable y revisar los contadores de errores por puerto (comando `show interface errors`).
+   - Identificar si hay un puerto con alta tasa de broadcast/multicast y considerar aislarlo.
+   - Si se detecta saturación de ancho de banda, aplicar QoS o rate-limiting al tráfico no crítico.
+
+### Referencias
+
+- Las recomendaciones sobre la verificación de conectividad y el estado del servidor DHCP se basan en incidentes históricos similares y documentación técnica recuperada.
+- La resolución de problemas de conectividad y DHCP se ha utilizado en incidentes anteriores, como el caso de la pérdida de acceso a Internet en toda la oficina."
+TC-14,Redes,Redes,True,Media,Media,True,0.25,vpn,"certificado, autenticación, túnel",5,5,4,5,"Las recomendaciones son específicas, accionables y bien fundamentadas, aunque la falta de documentación específica es una pequeña limitación.","### Diagnóstico
+La caída de la conexión VPN cada 10 minutos para empleados remotos puede deberse a varias causas, aunque no se encontraron documentos específicos en la base de conocimiento. Sin embargo, se pueden considerar las siguientes posibilidades basadas en incidentes históricos similares:
+
+1. **Problemas de autenticación**: Un incidente anterior mostró que un certificado de cliente VPN vencido causó problemas de conexión. Esto podría ser relevante si se utilizan certificados para la autenticación.
+2. **Configuración de red**: La configuración de puertos en el firewall o en el router podría estar causando interrupciones. Específicamente, los puertos UDP 500 y 4500 son críticos para las conexiones VPN basadas en IPsec.
+3. **Problemas de ISP o de enlace WAN**: Si hay problemas con el proveedor de servicios de Internet o con el enlace WAN, esto podría causar desconexiones intermitentes.
+
+### Recomendaciones
+1. **Verificar certificados**: Asegúrate de que los certificados de cliente VPN no estén vencidos. Si es necesario, renueva los certificados y verifica las credenciales en Active Directory.
+   
+2. **Revisar configuración de firewall**: Confirma que los puertos UDP 500 y 4500 estén abiertos en el firewall y en el router. Realiza pruebas de conectividad para asegurarte de que no haya bloqueos.
+
+3. **Monitorear el enlace WAN**: Si es posible, verifica la estabilidad del enlace WAN del ISP. Considera activar un enlace de respaldo si está disponible, o contacta al ISP para investigar posibles problemas en su red.
+
+4. **Revisar logs de conexión**: Analiza los logs de la VPN para identificar patrones o errores específicos que ocurren justo antes de la desconexión.
+
+5. **Pruebas de conexión**: Realiza pruebas de conexión desde diferentes ubicaciones y dispositivos para determinar si el problema es específico de ciertos usuarios o generalizado.
+
+### Referencias
+- Las recomendaciones sobre la verificación de certificados y la configuración de puertos provienen de un incidente histórico donde un certificado vencido causó problemas de conexión.
+- La revisión del enlace WAN se basa en un incidente donde la caída del enlace del ISP afectó la conectividad general."
+TC-15,Redes,Redes,True,Media,Media,True,0.0,,"latencia, ancho de banda, enlace, saturación",5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren todos los aspectos del diagnóstico y solución del problema reportado.","### Diagnóstico
+
+El aumento del tiempo de respuesta entre el datacenter principal y la oficina central puede deberse a varias causas, entre las que se incluyen:
+
+1. **Problemas de conectividad WAN**: Similar a incidentes anteriores donde se reportó pérdida de acceso a Internet, podría haber un fallo en el enlace WAN del proveedor de servicios de Internet (ISP) o en el router perimetral.
+2. **Congestión de red**: La lentitud en la red puede ser causada por una tormenta de broadcast, saturación de ancho de banda o un mal funcionamiento en los dispositivos de red (como switches o routers).
+3. **Problemas de configuración**: Configuraciones incorrectas en los dispositivos de red, como desajustes en la velocidad o duplex, pueden causar problemas de comunicación.
+4. **Carga elevada en servidores**: Si los servidores en el datacenter están bajo una carga excesiva, esto podría afectar la latencia de las respuestas.
+
+### Recomendaciones
+
+1. **Verificar el estado del enlace WAN**:
+   - Acceder al router perimetral y revisar los LEDs de estado para asegurarse de que el enlace WAN esté activo.
+   - Realizar un ping a direcciones externas (por ejemplo, 8.8.8.8) para comprobar la conectividad.
+
+2. **Reiniciar el router/módem del ISP**:
+   - Apagar el router/módem durante 30 segundos y volver a encenderlo. Esto puede resolver problemas temporales de conectividad.
+
+3. **Monitorear el tráfico de red**:
+   - Conectarse a los switches gestionables y revisar los contadores de errores por puerto. Identificar puertos con alta tasa de broadcast/multicast.
+   - Verificar si hay congestión en la red y, si es necesario, aislar los dispositivos que están generando tráfico excesivo.
+
+4. **Revisar la configuración de velocidad y duplex**:
+   - Asegurarse de que la configuración de velocidad y duplex en los switches y servidores esté correctamente configurada (auto-negociación o coincidente en ambos extremos).
+
+5. **Evaluar la carga en los servidores**:
+   - Revisar el uso de CPU y memoria en los servidores del datacenter. Si hay procesos que están consumiendo recursos excesivos, considerar reprogramar tareas intensivas para horarios de menor carga.
+
+### Referencias
+
+- Las recomendaciones sobre la verificación del enlace WAN y el reinicio del router/módem provienen de incidentes históricos donde se identificaron problemas similares de conectividad.
+- La revisión de tráfico y configuración de red se basa en prácticas comunes para resolver problemas de lentitud en la red, como se documenta en la base de conocimiento."
+TC-16,Redes,Redes,True,Alta,Alta,True,0.5,"switch, hardware","puerto, reinicio",5,5,5,5,"Las recomendaciones son específicas, accionables, bien fundamentadas y cubren todos los aspectos del incidente.","### Diagnóstico
+
+El incidente reportado indica que un switch en el piso 3 ha dejado de responder, lo que ha provocado la pérdida de conectividad de varios equipos en esa área. Basado en la información recuperada, las causas probables pueden incluir:
+
+1. **Fallo del switch**: Puede ser un problema de hardware o un fallo en la configuración del switch.
+2. **Problemas de alimentación**: Verificar si el switch está recibiendo energía adecuadamente.
+3. **Conectividad física**: Posibles problemas con los cables de red o puertos del switch.
+4. **Problemas de red más amplios**: Aunque el switch es el foco, podría haber un problema en la red que afecte su funcionamiento.
+
+### Recomendaciones
+
+1. **Verificar el estado del switch**:
+   - Comprueba los LEDs del switch para asegurarte de que está encendido y funcionando correctamente.
+   - Si es un switch gestionable, intenta acceder a su interfaz de administración para verificar su estado.
+
+2. **Revisar la alimentación**:
+   - Asegúrate de que el switch esté correctamente conectado a la fuente de alimentación y que no haya problemas con el suministro eléctrico.
+
+3. **Comprobar conectividad física**:
+   - Verifica los cables de red conectados al switch y asegúrate de que estén en buen estado y correctamente conectados.
+   - Prueba cambiar los cables o conectar equipos a diferentes puertos del switch para descartar fallos en los puertos.
+
+4. **Reiniciar el switch**:
+   - Si el switch no responde, realiza un reinicio forzado (desconectar y volver a conectar la alimentación) para intentar restaurar su funcionamiento.
+
+5. **Monitorear la red**:
+   - Si el problema persiste, revisa si hay otros dispositivos en la red que puedan estar causando conflictos o problemas de saturación.
+
+6. **Escalar el problema**:
+   - Si después de realizar estas verificaciones el switch sigue sin responder, considera escalar el problema a un técnico especializado o al proveedor del switch para un diagnóstico más profundo.
+
+### Referencias
+
+- Las recomendaciones se basan en la documentación técnica recuperada sobre problemas de conectividad y fallos en switches, así como en un incidente histórico similar donde se resolvió un problema de conectividad al reiniciar el equipo afectado y verificar la conectividad física."
+TC-17,Seguridad,Seguridad,True,Alta,Alta,True,0.0,,"fuerza bruta, mfa, bloqueo, auditoría",5,5,5,5,"Las recomendaciones son específicas, detalladas y bien fundamentadas, cubriendo diagnóstico y acciones necesarias para el incidente reportado.","### Diagnóstico
+
+Se han detectado múltiples intentos fallidos de inicio de sesión desde IPs desconocidas en la cuenta de un administrador. Esto puede ser indicativo de un intento de acceso no autorizado, posiblemente debido a:
+
+1. **Phishing exitoso**: El administrador podría haber sido víctima de un ataque de phishing que comprometió sus credenciales.
+2. **Reutilización de contraseñas**: Si el administrador utiliza la misma contraseña en múltiples servicios, es posible que sus credenciales hayan sido filtradas en otro lugar.
+3. **Sesión robada**: Un atacante podría haber obtenido acceso a la sesión del administrador a través de malware o técnicas de ingeniería social.
+
+### Recomendaciones
+
+1. **Deshabilitar la cuenta afectada**: Inmediatamente deshabilitar la cuenta del administrador en Active Directory para prevenir accesos no autorizados.
+   - Comando: `dsmod user <username> -disabled yes` o a través de la consola ADUC.
+   
+2. **Revocar sesiones activas**: Forzar el cierre de todas las sesiones activas del administrador para evitar que un atacante mantenga acceso.
+   - Esto puede incluir la revocación de tokens OAuth/SAML si aplica.
+
+3. **Restablecer la contraseña**: Cambiar la contraseña de la cuenta afectada y asegurarse de que sea única y compleja.
+   - Implementar autenticación multifactor (MFA) de forma obligatoria para aumentar la seguridad.
+
+4. **Revisar logs de actividad**: Analizar los registros de actividad de la cuenta en el SIEM (por ejemplo, Splunk, Microsoft Sentinel) para determinar el alcance del acceso no autorizado.
+   - Prestar especial atención a accesos desde ubicaciones inusuales y horarios atípicos.
+
+5. **Auditoría de seguridad**: Realizar una auditoría de seguridad para identificar posibles vulnerabilidades en la infraestructura que permitieron el acceso no autorizado.
+   - Esto incluye revisar configuraciones de seguridad, políticas de contraseñas y la implementación de MFA en otras cuentas críticas.
+
+6. **Comunicación**: Notificar al administrador sobre el incidente y proporcionar recomendaciones sobre cómo mejorar su seguridad personal, como evitar el uso de contraseñas reutilizadas y estar alerta ante intentos de phishing.
+
+### Referencias
+
+- Las recomendaciones se basan en el incidente histórico similar donde se detectaron inicios de sesión no autorizados en una cuenta de un empleado, que fue resuelto deshabilitando la cuenta y forzando el restablecimiento de contraseña con MFA (Incidente histórico 1).
+- La necesidad de revisar logs de actividad y realizar auditorías de seguridad también se deriva de prácticas recomendadas en la gestión de incidentes de seguridad."
+TC-18,Seguridad,Seguridad,True,Alta,Alta,True,0.25,malware,"phishing, aislar, antivirus",5,5,5,5,"Las recomendaciones son específicas, detalladas y bien fundamentadas para el incidente de seguridad reportado.","### Diagnóstico
+
+El incidente reportado sugiere que el empleado ha sido víctima de un ataque de phishing al hacer clic en un enlace sospechoso. Esto puede haber llevado a la instalación de malware en su equipo, lo que explicaría el comportamiento extraño que está experimentando. Las causas probables incluyen:
+
+1. **Infección por malware**: El enlace podría haber descargado un software malicioso que afecta el rendimiento del sistema o roba información.
+2. **Compromiso de cuenta**: Si el malware tiene capacidades de keylogging o captura de credenciales, podría haber comprometido la cuenta del usuario.
+3. **Ransomware**: Existe la posibilidad de que el malware sea un ransomware, especialmente si se observan archivos cifrados o notas de rescate.
+
+### Recomendaciones
+
+1. **Aislar el equipo afectado**:
+   - Desconectar el cable de red y deshabilitar Wi-Fi para evitar la propagación del malware y la exfiltración de datos.
+
+2. **No apagar el equipo**:
+   - Mantener el equipo encendido para preservar la evidencia en memoria volátil, lo cual es crucial para un análisis forense posterior.
+
+3. **Notificar al equipo de seguridad**:
+   - Informar al equipo de seguridad de la información para que puedan iniciar un plan de respuesta a incidentes.
+
+4. **Realizar un análisis de malware**:
+   - Ejecutar un análisis completo con herramientas de seguridad como Windows Defender o Malwarebytes para identificar y eliminar el malware.
+
+5. **Revisar la actividad de la cuenta**:
+   - Verificar los logs de actividad en el SIEM para detectar cualquier acceso no autorizado o actividad sospechosa.
+
+6. **Restaurar desde un backup limpio**:
+   - Si se confirma que el equipo está comprometido, restaurar el sistema desde el último backup limpio verificado.
+
+7. **Cambiar contraseñas**:
+   - Cambiar todas las contraseñas de las cuentas afectadas y habilitar la autenticación multifactor (MFA) si no está habilitada.
+
+### Referencias
+
+- Las recomendaciones se basan en incidentes históricos similares donde se detectaron infecciones por malware y ataques de phishing, así como en la documentación técnica sobre respuesta a incidentes de seguridad."
+TC-19,Seguridad,Seguridad,True,Media,Media,True,0.5,"firewall, regla","puerto, exposición",5,5,5,5,"Las recomendaciones son específicas, detalladas y bien fundamentadas, cubriendo diagnóstico y acciones necesarias.","### Diagnóstico
+Se ha identificado una regla de firewall abierta hacia Internet en un puerto que no debería estar expuesto. Esto puede ser indicativo de una configuración incorrecta del firewall, lo que podría permitir accesos no autorizados a la red interna. Las causas probables incluyen:
+
+1. **Configuración Errónea**: La regla pudo haber sido creada accidentalmente o no se eliminó tras una prueba.
+2. **Políticas de Seguridad Inadecuadas**: Falta de revisión periódica de las reglas del firewall.
+3. **Explotación de Vulnerabilidades**: Si el puerto expuesto corresponde a un servicio vulnerable, podría ser un vector de ataque.
+
+### Recomendaciones
+1. **Auditoría Inmediata**:
+   - Realiza una auditoría de las reglas del firewall para identificar todas las configuraciones abiertas y su justificación.
+   - Aisla el sistema afectado si se sospecha que ha sido comprometido.
+
+2. **Cerrar el Puerto Expuesto**:
+   - Inmediatamente, cierra la regla que permite el acceso al puerto expuesto.
+   - Verifica que no haya otras reglas que permitan el acceso no autorizado.
+
+3. **Revisión de Políticas de Seguridad**:
+   - Implementa un proceso de revisión regular de las reglas del firewall (mensual o trimestral).
+   - Asegúrate de que todas las reglas estén documentadas y justificadas.
+
+4. **Monitoreo y Alertas**:
+   - Configura alertas para cualquier cambio en las reglas del firewall.
+   - Monitorea el tráfico en el puerto expuesto para detectar accesos no autorizados.
+
+5. **Capacitación del Personal**:
+   - Capacita al personal de TI sobre la importancia de la seguridad del firewall y las mejores prácticas para su configuración.
+
+### Referencias
+- Las recomendaciones se basan en prácticas estándar de seguridad de redes y en la experiencia de incidentes históricos relacionados con configuraciones de firewall y seguridad de red."
+TC-20,Seguridad,Seguridad,True,Media,Media,True,0.5,"actualización, openssl","parche, vulnerabilidad",5,5,5,5,"Las recomendaciones son específicas, detalladas y bien fundamentadas para el incidente reportado.","### Diagnóstico
+
+El escaneo de vulnerabilidades ha identificado versiones desactualizadas de OpenSSL en tres servidores de producción. Esto puede deberse a:
+
+1. **Falta de actualizaciones programadas**: Los servidores no han recibido los parches de seguridad necesarios para mantener OpenSSL actualizado.
+2. **Configuraciones de gestión de parches inadecuadas**: Puede que no exista un proceso efectivo para la gestión de actualizaciones de software crítico.
+3. **Dependencias de aplicaciones**: Algunas aplicaciones pueden requerir versiones específicas de OpenSSL, lo que puede haber impedido su actualización.
+
+### Recomendaciones
+
+1. **Actualizar OpenSSL**:
+   - Acceder a cada uno de los servidores afectados.
+   - Ejecutar el comando correspondiente para actualizar OpenSSL a la última versión estable. Por ejemplo, en sistemas basados en Debian/Ubuntu:
+     ```bash
+     sudo apt-get update
+     sudo apt-get install openssl
+     ```
+   - Para sistemas basados en Red Hat/CentOS:
+     ```bash
+     sudo yum update openssl
+     ```
+
+2. **Revisar y aplicar parches de seguridad**:
+   - Asegurarse de que todos los parches de seguridad relevantes estén aplicados. Esto incluye no solo OpenSSL, sino también otros componentes del sistema operativo.
+
+3. **Implementar un proceso de gestión de parches**:
+   - Establecer un calendario regular para la revisión y aplicación de actualizaciones de software crítico.
+   - Considerar el uso de herramientas de gestión de parches que automaticen este proceso.
+
+4. **Auditar aplicaciones dependientes**:
+   - Revisar las aplicaciones que utilizan OpenSSL para asegurarse de que no haya conflictos con la actualización.
+   - Realizar pruebas de funcionalidad después de la actualización para garantizar que las aplicaciones sigan funcionando correctamente.
+
+5. **Monitoreo continuo**:
+   - Implementar un sistema de monitoreo que alerte sobre versiones desactualizadas de software crítico en los servidores.
+
+### Referencias
+
+- Las recomendaciones se basan en prácticas estándar de gestión de parches y seguridad de servidores, así como en incidentes históricos relacionados con la actualización de software crítico."

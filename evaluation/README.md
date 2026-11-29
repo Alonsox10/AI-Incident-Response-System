@@ -178,6 +178,48 @@ python evaluation/run_eval.py --base-url http://localhost:8000
 - `results/eval_results.csv` — una fila por caso con todos los valores esperados/obtenidos y scores.
 - `results/eval_report.md` — resumen agregado: % de acierto global, desglose por categoría, promedios del judge y lista de casos que fallaron para revisión manual.
 
+### Línea base — 2026-11-29 (tras la fase 3)
+
+No había línea base guardada de esta evaluación, y eso tuvo consecuencias: la fase 3 pudo
+introducir una regresión que solo apareció al correrla por primera vez en semanas. Queda
+anotada acá para que no vuelva a pasar.
+
+| Métrica | Resultado |
+|---|---|
+| Acierto de categoría | **95%** (19/20) |
+| Acierto de prioridad | **95%** (19/20) |
+| Cobertura media de causas esperadas | 41,2% |
+| Casos con cobertura de causas ≥ 50% | 10/20 |
+| LLM-judge (`gpt-4o`), promedio | **4,92/5** (relevancia 5,00 · accionabilidad 5,00 · fundamentación 4,70 · completitud 5,00) |
+
+Los dos casos que fallan son **anteriores a la fase 3**, verificado clasificando el dataset
+con los dos prompts en la misma corrida:
+
+- **TC-04** (`Baja` → `Media`): es el sesgo histórico de prioridad, que la fase 3 cerró en
+  el golden set y **no** en este dataset. Vale subrayarlo: el prompt mejoró el criterio, no
+  lo resolvió para todo caso posible.
+- **TC-11** (`Infraestructura` → `Error backend`): latencia del backend triplicada. El
+  prompt viejo también lo erraba.
+
+> **La cobertura de causas (41%) no es una medida de calidad del agente.** Compara las
+> `possible_causes` generadas contra palabras clave literales del dataset, así que un
+> diagnóstico correcto redactado con otras palabras puntúa bajo. Contrasta con el 4,92/5
+> del judge sobre las mismas respuestas. Si se va a usar como señal, hay que reescribirla
+> como comparación semántica.
+
+#### La regresión que esta evaluación detectó, y que el golden set no vio
+
+Al correrla por primera vez tras la fase 3, la prioridad había caído a **80% (16/20)**:
+tres casos de `Alta` degradados a `Media` (TC-09 reinicios recurrentes, TC-12
+`CrashLoopBackOff`, TC-18 equipo comprometido). El golden set marcaba 100% en esa misma
+corrida, porque **ninguno de sus 30 casos ejercita esa frontera**.
+
+Causa y corrección están en `golden_dataset/README.md`. La conclusión de método es la que
+importa: **un cambio de prompt validado contra un solo dataset no está validado.** Esta
+evaluación y el golden set miran cosas distintas, y la prioridad final (95%) es mejor que
+la del prompt anterior (90% medido en proceso sobre este mismo dataset), pero ese número
+solo existe porque se corrieron las dos.
+
 ### Notas
 
 - Cada caso arranca una conversación nueva y aislada: el script no reutiliza cookies entre llamadas, así que cada request crea su propia sesión en el grafo (no hay contaminación entre casos).
