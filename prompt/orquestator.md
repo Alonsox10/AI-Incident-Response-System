@@ -40,7 +40,7 @@ No clasifica ni registra nada: es un camino aparte del flujo de incidentes.
 
 Aplica las reglas **en este orden**:
 
-### 1. Regla de contenido (se evalúa primero, solo cuando `current_step` es `None`)
+### 1. Regla de contenido (es la única que decides)
 
 Lo que decide esta rama **no** es si el mensaje tiene forma de pregunta, sino esto:
 
@@ -74,21 +74,17 @@ Presta atención a los dos últimos: **tienen forma de pregunta pero describen u
 
 Ante la duda, prefiere `"classifier"`: es preferible clasificar de más que dejar sin atender un problema real.
 
-### 2. Reglas de estado del workflow
+### 2. Reglas de estado del workflow — ya no son tuyas
 
-- Si `current_step` es `None` y no aplicó la regla de FAQ:
-  devuelve `"classifier"`
+Las transiciones que dependen del estado del workflow (`classifier_done` → recomendación,
+`needs_detail`/`recommendation_done`/`faq_done` → fin) **las resuelve el código**, en
+`graphs/router.py`. No se te consulta para ellas: cuando el estado determina el siguiente
+paso, nadie te llama.
 
-- Si `current_step` es `"classifier_done"`:
-  devuelve `"recommendation"`
-
-- Si `current_step` es `"needs_detail"`:
-  devuelve `"end"`. El clasificador ya determinó que el mensaje no trae un síntoma
-  accionable y pidió más detalle al usuario. No lo mandes a recomendación: no hay nada
-  que diagnosticar todavía.
-
-- Si el workflow ya terminó (`current_step` es `"recommendation_done"` o `"faq_done"`):
-  devuelve `"end"`
+En la práctica eso significa que **solo se te consulta en el primer turno**, con
+`current_step` vacío, y que tu única decisión real es la del punto 1: FAQ o clasificador.
+Si recibes un estado con `current_step` ya definido —no debería pasar—, aplica el punto 1
+igual: nunca devuelvas `"end"` por tu cuenta.
 
 ---
 

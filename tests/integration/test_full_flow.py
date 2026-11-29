@@ -152,10 +152,14 @@ class TestFullIncidentFlow:
         - orchestrator x2  (routing inicial + routing tras classifier)
         - classifier x1
         - recommendation x1
+
+        Y que de esas dos visitas al orquestador **solo una gasta el LLM**: la
+        segunda la resuelve la tabla determinista de `graphs/router.py`, porque
+        `classifier_done` → recomendación no es un juicio. Ese es el ahorro medido
+        de la tarea 1 de la fase 3; si el contador vuelve a 2, se perdió.
         """
         orchestrator_responses = [
             OrquestatorOutput(next_agent="classifier"),
-            OrquestatorOutput(next_agent="recommendation"),
         ]
         llm_recommendation_response = AIMessage(
             content="",
@@ -193,7 +197,7 @@ class TestFullIncidentFlow:
                 config=config,
             )
 
-        assert mock_orch.ainvoke.call_count == 2
+        assert mock_orch.ainvoke.call_count == 1
         assert mock_cls.ainvoke.call_count == 1
         assert mock_rec.ainvoke.call_count == 1
 

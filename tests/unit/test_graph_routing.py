@@ -16,7 +16,7 @@ from langgraph.graph import END
 
 import graphs.incidente_graph as ig
 from graphs.incidente_graph import recommendation_router
-from graphs.router import router
+from graphs.router import TRANSICIONES_POR_ESTADO, router, transicion_determinista
 
 
 TOOL_CALL = {
@@ -113,3 +113,48 @@ def test_grafo_listo_refleja_el_estado_sin_compilar_nada(monkeypatch):
     assert ig.grafo_listo() is True
     # Y get_app devuelve ese mismo objeto, sin recompilar.
     assert ig.get_app() is ig._app
+
+
+# ---------------------------------------------------------------------------
+# Transiciones determinadas por `current_step` (fase 3)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "current_step, esperado",
+    [
+        ("classifier_done", "recommendation"),
+        ("needs_detail", "end"),
+        ("recommendation_done", "end"),
+        ("faq_done", "end"),
+    ],
+)
+def test_el_estado_del_workflow_decide_sin_consultar_al_orquestador(current_step, esperado):
+    """
+    Estas cuatro transiciones son una tabla de verdad, no un juicio. Si volvieran a
+    depender de `next_agent`, cada incidente pagaría otra llamada al LLM y la
+    transición dejaría de ser determinista.
+    """
+    assert transicion_determinista(current_step) == esperado
+
+
+def test_sin_current_step_hace_falta_criterio():
+    assert transicion_determinista(None) is None
+    assert transicion_determinista("") is None
+
+
+def test_un_current_step_desconocido_no_inventa_transicion():
+    """Un paso nuevo sin entrada en la tabla cae en la decisión del orquestador,
+    no en un destino arbitrario."""
+    assert transicion_determinista("paso_que_nadie_declaro") is None
+
+
+def test_el_estado_le_gana_a_la_decision_del_llm():
+    """Si el LLM alucinara una transición con el workflow ya cerrado, el estado manda."""
+    assert router({"current_step": "faq_done", "next_agent": "recommendation"}) == "end"
+    assert router({"current_step": "classifier_done", "next_agent": "faq"}) == "recommendation"
+
+
+def test_todos_los_destinos_de_la_tabla_estan_declarados_en_el_grafo():
+    """Una transición a un nodo que el grafo no sabe enrutar revienta en ejecución."""
+    for destino in set(TRANSICIONES_POR_ESTADO.values()):
+        assert destino in ig.routes

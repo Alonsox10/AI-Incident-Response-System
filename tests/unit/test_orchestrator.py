@@ -210,3 +210,32 @@ async def test_raises_value_error_on_llm_failure():
         from agents.orchestrator_agent import orchestrator_agent
         with pytest.raises(ValueError, match="Ocurrió un error en el agente orquestador"):
             await orchestrator_agent(make_state())
+
+
+# ---------------------------------------------------------------------------
+# Routing determinista: el ahorro de llamadas al LLM (fase 3)
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "current_step, esperado",
+    [
+        ("classifier_done", "recommendation"),
+        ("needs_detail", "end"),
+        ("recommendation_done", "end"),
+        ("faq_done", "end"),
+    ],
+)
+async def test_el_estado_resuelve_el_routing_sin_gastar_una_llamada_al_llm(current_step, esperado):
+    """
+    Es el ahorro que paga la tarea 1 de la fase 3: con el workflow en curso el
+    orquestador no consulta al LLM, porque la transición ya está determinada.
+    Si este test se pone en rojo, volvió el costo de ~1 llamada por incidente.
+    """
+    with patch("agents.orchestrator_agent.llm_structured") as mock:
+        mock.ainvoke = AsyncMock()
+
+        from agents.orchestrator_agent import orchestrator_agent
+        result = await orchestrator_agent(make_state(current_step=current_step))
+
+    assert result["next_agent"] == esperado
+    mock.ainvoke.assert_not_called()

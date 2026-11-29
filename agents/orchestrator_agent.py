@@ -7,6 +7,7 @@ from schemas.models import OrquestatorOutput
 from service.embedding_service import get_embedding
 from database.vector_db import search_faqs
 from service.errors import ErrorDelOrquestador
+from graphs.router import transicion_determinista
 
 
 llm_structured = llm.with_structured_output(OrquestatorOutput)
@@ -40,6 +41,18 @@ async def orchestrator_agent(state: IncidentState):
         priority      = state.get("priority")
         recommendations = state.get("recommendations")
         current_step  = state.get("current_step")
+
+        # Transiciones que el estado ya determina sin ambigüedad (`classifier_done` →
+        # recomendación, workflow cerrado → fin). La tabla vive en `graphs/router.py`,
+        # que es también quien gobierna la arista; acá se consulta solo para cortar
+        # antes de pagar una llamada al LLM que no decide nada.
+        decision_por_estado = transicion_determinista(current_step)
+        if decision_por_estado is not None:
+            logger.info(
+                f"[ORQUESTADOR] Decision: {decision_por_estado} | current_step={current_step} "
+                f"| determinista, sin llamada al LLM"
+            )
+            return {"next_agent": decision_por_estado}
 
         # Solo al inicio del workflow: una vez clasificado, el routing lo decide current_step
         if current_step is None:
