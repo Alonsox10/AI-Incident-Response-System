@@ -107,6 +107,18 @@ La latencia tampoco sube con el tamaño del checkpoint: el tráfico multi-turno
 (`[multi-turno]`, 3 turnos sobre la misma cookie) fue **más rápido** que el de un turno
 (p50 2.700 ms contra 2.800 ms), consistente con que la poda acota el historial.
 
+### Dato lateral: a 20 usuarios no hubo un solo 429 del proveedor
+
+La ventana de carga que se abrió para la tarea 5 (20 usuarios, 6 min) terminó con **524
+peticiones de incidente y 24 fallos — los 24 son los de las dos caídas de Postgres que
+provoqué a propósito** (`base_no_disponible`, en la ventana exacta de la interrupción).
+**Cero 429 del proveedor.**
+
+De ahí sale la concurrencia sostenible con la cuota actual, derivada y no medida
+directamente: con ~7,7 s por incidente, cada usuario genera ~0,13 req/s, así que el techo
+de 3,93 req/s se alcanza alrededor de **30 usuarios concurrentes**. A 20 sobra margen; a 50
+se agota la cuota en dos minutos, que es exactamente lo que pasó.
+
 ## Tarea 5 — fallo controlado de Postgres durante la carga: ✅
 
 Ejecutado el 2026-12-06 con 20 usuarios en vuelo (`preprod/probar_caida_db.py`).
