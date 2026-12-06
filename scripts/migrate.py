@@ -9,6 +9,7 @@ y auditable.
 Uso:
     python scripts/migrate.py            # aplica todo lo pendiente
     python scripts/migrate.py --estado   # solo muestra qué se aplicó y qué falta
+    python scripts/migrate.py --url ...  # contra otra base (p. ej. la base espejo)
 
 Las migraciones son los `.sql` de `db/`, en orden alfabético. Cada una se registra en
 la tabla `schema_migrations`, así que volver a correr el script no reaplica nada.
@@ -27,6 +28,7 @@ from dotenv import load_dotenv
 load_dotenv(override=True)
 
 from database.db import cerrar_pool, get_pool
+from psycopg_pool import AsyncConnectionPool
 
 DIR_MIGRACIONES = Path(__file__).parent.parent / "db"
 
@@ -54,11 +56,36 @@ async def _aplicadas(conexion) -> dict[str, str]:
 async def main() -> int:
     parser = argparse.ArgumentParser(description="Aplica el esquema de base de datos.")
     parser.add_argument("--estado", action="store_true", help="Solo informar, sin aplicar nada.")
+    parser.add_argument(
+        "--url",
+        default=None,
+        help="Cadena de conexión alternativa. Sin esto se usa POSTGRES_URL del entorno. "
+             "Hace falta porque `database/db.py` llama a `load_dotenv(override=True)` al "
+             "importarse, así que una variable de entorno pasada por la línea de comandos "
+             "la pisa el `.env` y las migraciones se aplicarían a la base equivocada sin "
+             "avisar.",
+    )
     args = parser.parse_args()
 
-    pool = await get_pool()
+    # Con --url se abre un pool propio y chico: es un script de un solo uso, no necesita
+    # el pool de la aplicación (y no debe usarlo, porque apunta a otra base).
+    propio = None
+    if args.url:
+        propio = AsyncConnectionPool(
+            conninfo=args.url, min_size=1, max_size=2, open=False,
+            kwargs={"autocommit": True, "connect_timeout": 10},
+        )
+        await propio.open(wait=True, timeout=10)
+        pool = propio
+    else:
+        pool = await get_pool()
     try:
         async with pool.connection() as conexion:
+            cur = await conexion.execute(
+                "SELECT current_database(), current_setting('server_version')"
+            )
+            base, version = await cur.fetchone()
+            print(f"  base: {base} | PostgreSQL {version}")
             await conexion.execute(TABLA_REGISTRO)
             ya = await _aplicadas(conexion)
 
@@ -100,7 +127,10 @@ async def main() -> int:
             print(f"\n{len(pendientes)} migracion(es) aplicada(s).")
         return 0
     finally:
-        await cerrar_pool()
+        if propio is not None:
+            await propio.close()
+        else:
+            await cerrar_pool()
 
 
 if __name__ == "__main__":

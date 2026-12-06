@@ -1,0 +1,37 @@
+# Base espejo de incidentes.
+#
+# Vive en su propio archivo y no dentro de `docker-compose.yml` por un motivo concreto:
+# compose interpola **todo** el archivo antes de decidir qué servicio levantar, así que un
+# servicio extra ahí adentro obligaba a definir las credenciales del Postgres de
+# desarrollo (que usan la sintaxis `:?`, obligatoria desde la Fase 2) incluso para
+# arrancar solo el espejo. Separarlo deja el entorno de desarrollo exactamente como estaba.
+#
+#   docker compose -f docker-compose.espejo.yml up -d
+#   python scripts/migrate.py --url "$POSTGRES_URL_ESPEJO"
+#   docker compose -f docker-compose.espejo.yml down      # sin -v: conserva los datos
+#
+# Y en el `.env` de la aplicación, `POSTGRES_URL_ESPEJO` apuntando acá. Sin esa variable la
+# replicación no existe.
+
+services:
+  postgres_espejo:
+    image: pgvector/pgvector:pg16
+    container_name: incident_postgres_espejo
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER_ESPEJO:-espejo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD_ESPEJO:?falta POSTGRES_PASSWORD_ESPEJO}
+      POSTGRES_DB: ${POSTGRES_DB_ESPEJO:-incident_ai_espejo}
+    volumes:
+      - espejo_postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${POSTGRES_PUERTO_ESPEJO:-5434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER_ESPEJO:-espejo} -d ${POSTGRES_DB_ESPEJO:-incident_ai_espejo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+volumes:
+  espejo_postgres_data:

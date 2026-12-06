@@ -36,12 +36,38 @@ if not DATABASE_URL:
 
 # Tope de conexiones por réplica. Con 20 caben varias réplicas dentro del
 # max_connections=100 que Postgres trae por defecto.
+# ─── Base espejo (opcional) ───────────────────────────────────────────────────
+#
+# Segunda base donde se replica cada incidente registrado, a pedido del dueño del repo
+# (2026-12-06): quería ver los incidentes también en el Postgres del contenedor, sin dejar
+# de escribirlos en el nativo que tiene el histórico.
+#
+# **Si la variable no está, no existe el espejo y nada cambia**: ni un pool de más, ni una
+# conexión de más, ni un milisegundo de más. Eso es lo que mantiene la suite hermética y
+# el despliegue de pre-producción idéntico a como se midió.
+#
+# La base principal sigue siendo la única autoritativa. Un fallo al replicar se loguea y
+# no se propaga: perder la copia es molesto, perder el diagnóstico que el usuario ya tiene
+# en pantalla es inaceptable.
+DATABASE_URL_ESPEJO = os.getenv("POSTGRES_URL_ESPEJO")
+
 POOL_MAX = int(os.getenv("POSTGRES_POOL_MAX", "20"))
 POOL_MIN = int(os.getenv("POSTGRES_POOL_MIN", "2"))
 # Sin esto, conectar a una base inalcanzable se queda esperando minutos.
 CONNECT_TIMEOUT = int(os.getenv("POSTGRES_CONNECT_TIMEOUT", "10"))
 
+# El espejo recibe una escritura por incidente, no el tráfico del checkpointer ni del RAG,
+# así que su pool es chico a propósito: no tiene sentido reservarle 20 conexiones.
+POOL_MAX_ESPEJO = int(os.getenv("POSTGRES_POOL_MAX_ESPEJO", "4"))
+
+# Mucho más corto que el de la base principal (10 s), y medido: con el espejo caído, un
+# timeout de 10 s le agregaba **10 segundos a cada registro de incidente**, al final de un
+# workflow que el usuario ya estaba esperando. Una copia de mejor esfuerzo no puede costar
+# eso. Con 2 s, una base espejo ausente es casi imperceptible.
+CONNECT_TIMEOUT_ESPEJO = int(os.getenv("POSTGRES_CONNECT_TIMEOUT_ESPEJO", "2"))
+
 _pool: AsyncConnectionPool | None = None
+_pool_espejo: AsyncConnectionPool | None = None
 
 
 async def get_pool() -> AsyncConnectionPool:
@@ -80,13 +106,62 @@ async def get_pool() -> AsyncConnectionPool:
     return _pool
 
 
+def espejo_configurado() -> bool:
+    """¿Hay base espejo? Se consulta sin forzar la creación de nada."""
+    return bool(DATABASE_URL_ESPEJO)
+
+
+async def get_pool_espejo() -> AsyncConnectionPool | None:
+    """
+    Pool de la base espejo, creado en el primer uso. `None` si no está configurada.
+
+    Replica la lógica de descarte de `get_pool()` —un pool cerrado se tira y se reintenta—
+    porque el espejo se cae con la misma facilidad que la principal y no queremos que una
+    caída suya deje el camino de replicación muerto hasta el próximo reinicio.
+
+    **Puede lanzar**: si la base espejo no está accesible, `pool.open()` falla. Quien llame
+    tiene que capturarlo, porque un espejo inalcanzable no es motivo para perder un
+    incidente.
+    """
+    global _pool_espejo
+
+    if DATABASE_URL_ESPEJO is None:
+        return None
+
+    if _pool_espejo is not None and _pool_espejo.closed:
+        logger.warning("[DB-ESPEJO] El pool estaba cerrado; se descarta y se reintenta")
+        _pool_espejo = None
+
+    if _pool_espejo is None:
+        pool = AsyncConnectionPool(
+            conninfo=DATABASE_URL_ESPEJO,
+            min_size=1,
+            max_size=POOL_MAX_ESPEJO,
+            open=False,
+            kwargs={"autocommit": True, "connect_timeout": CONNECT_TIMEOUT_ESPEJO},
+        )
+        try:
+            await pool.open(wait=True, timeout=CONNECT_TIMEOUT_ESPEJO)
+        except Exception:
+            await pool.close()
+            raise
+        _pool_espejo = pool
+        logger.info(f"[DB-ESPEJO] Pool abierto | max={POOL_MAX_ESPEJO}")
+
+    return _pool_espejo
+
+
 async def cerrar_pool() -> None:
-    """Cierra el pool. Lo llama el lifespan al apagar el servicio."""
-    global _pool
+    """Cierra los pools. Lo llama el lifespan al apagar el servicio."""
+    global _pool, _pool_espejo
     if _pool is not None:
         await _pool.close()
         _pool = None
         logger.info("[DB] Pool de conexiones cerrado")
+    if _pool_espejo is not None:
+        await _pool_espejo.close()
+        _pool_espejo = None
+        logger.info("[DB-ESPEJO] Pool cerrado")
 
 
 def pool_abierto() -> bool:

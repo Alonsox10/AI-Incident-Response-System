@@ -23,8 +23,15 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    # El puerto del host es configurable, y no es un capricho: en la maquina del dueño del
+    # repo el 5432 ya lo sirve un PostgreSQL 17 nativo de Windows, y los dos pueden quedar
+    # en LISTENING a la vez sin que nadie avise (comprobado: dos PIDs sobre 0.0.0.0:5432).
+    # Con los dos ahi, a quien responde `localhost:5432` no es determinista.
+    #
+    # Para usar este contenedor como base espejo hay que publicarlo en otro puerto:
+    #   POSTGRES_PUERTO_HOST=5434 docker compose up -d postgres
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PUERTO_HOST:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-incident_ai}"]
       interval: 5s

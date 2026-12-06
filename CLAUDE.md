@@ -123,6 +123,54 @@ Variables de entorno en `.env` (plantilla completa y comentada en `.env.example`
 
 **Gotcha al editar `docs/knowledge/faqs.md`:** `seed.py` es idempotente *a nivel de tabla* (`_faqs_ya_cargadas()` solo mira si `faqs` tiene filas), así que re-correrlo tras editar el archivo **no recarga nada**. Para aplicar cambios hay que vaciar la tabla primero: `TRUNCATE faqs;` y después `python seed.py`. Lo mismo aplica a los incidentes históricos.
 
+### Base espejo de incidentes (opcional)
+
+Desde el 2026-12-06 `registrar_incidente` puede escribir cada incidente en **dos** bases:
+la principal y una espejo. Lo pidió el dueño del repo para ver los incidentes también en
+un Postgres en Docker, sin dejar de escribirlos en el nativo que tiene el histórico.
+
+```bash
+docker compose -f docker-compose.espejo.yml up -d                  # Postgres espejo en el 5434
+python scripts/migrate.py --url "$POSTGRES_URL_ESPEJO"             # esquema en el espejo
+docker compose -f docker-compose.espejo.yml down                   # sin -v: conserva los datos
+```
+
+**Sin `POSTGRES_URL_ESPEJO` definida no existe el espejo**: ni un pool de más, ni un
+intento de conexión de más. Por eso la suite sigue siendo hermética y pre-producción quedó
+idéntica a como se midió.
+
+Lo que hay que saber antes de tocarlo:
+
+- **La principal es la única autoritativa.** El espejo se escribe **después** de que la
+  principal confirmó —al revés, una caída de la principal dejaría en el espejo filas que no
+  existen— y un fallo al replicar **se loguea como advertencia y no se propaga**:
+  `registrar_incidente` devuelve `status: "success"` con `espejo: "error"`. Perder la copia
+  es molesto; perder un diagnóstico que el usuario ya tiene en pantalla, no es aceptable.
+- **El INSERT es una sola constante** (`INSERT_INCIDENTE`) usada por las dos escrituras. Si
+  se duplicara, agregar una columna y actualizar solo una copia dejaría el espejo
+  desalineado sin que nada fallara.
+- **Los timeouts del espejo son cortos a propósito** (`POSTGRES_CONNECT_TIMEOUT_ESPEJO`, 2 s,
+  contra los 10 s de la principal) y la conexión del pool también los lleva explícitos.
+  Medido: con el espejo caído y los defaults, el registro pasaba de 0,12 s a **10 s**, y con
+  el default de `pool.connection()` habrían sido 30. Una copia de mejor esfuerzo no puede
+  costarle eso al usuario.
+- **El puerto es el 5434, y no es arbitrario.** El 5432 lo sirve el PostgreSQL nativo de
+  Windows (y el contenedor de desarrollo intenta el mismo puerto), el 5433 es el de
+  pre-producción. Con dos servidores en un puerto, a quién responde `localhost` no es
+  determinista: una base espejo que a veces es la principal no espeja nada.
+- **Volumen y credenciales propios.** No reutiliza `postgres_data`, que se inicializó con
+  una contraseña que hoy solo está en el historial de git.
+- **El espejo arranca vacío.** Replica desde que se enciende; las filas anteriores de la
+  principal no se copian solas.
+- **Está en su propio archivo de compose** porque compose interpola todo el archivo antes
+  de elegir qué servicio levantar: dentro de `docker-compose.yml`, arrancar solo el espejo
+  exigía definir las credenciales del Postgres de desarrollo (que usan `:?` desde la Fase 2).
+
+`scripts/migrate.py` acepta `--url` para esto. Hace falta porque `database/db.py` llama a
+`load_dotenv(override=True)` al importarse, así que una variable de entorno pasada por
+línea de comandos **la pisa el `.env`** y las migraciones irían a la base equivocada sin
+avisar. El script ahora imprime contra qué base está trabajando antes de aplicar nada.
+
 ### Correr la app
 
 ```bash
