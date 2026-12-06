@@ -1,0 +1,108 @@
+# Entorno de pre-producción — Fase 4 del plan.
+#
+# No es el `docker-compose.yml` de desarrollo con más réplicas: es un stack **aislado a
+# propósito**, y el aislamiento es lo que hace que las pruebas de esta fase signifiquen
+# algo.
+#
+#   docker compose -f docker-compose.preprod.yml --env-file .env.preprod up -d --build
+#   docker compose -f docker-compose.preprod.yml --env-file .env.preprod down -v
+#
+# Tres diferencias deliberadas con el compose de desarrollo:
+#
+# 1. **Base propia, en el puerto 5433.** En esta máquina el 5432 lo escuchan a la vez el
+#    PostgreSQL 17 nativo de Windows (que tiene todos los datos) y el proxy de Docker,
+#    y quién atiende cada conexión no es determinista. Verificado el 2026-12-06: dos PIDs
+#    en LISTENING sobre 0.0.0.0:5432. Mientras eso siga así, cualquier medición contra
+#    `localhost:5432` es ambigua y **la prueba de fallo controlado da un falso verde**:
+#    se tira un contenedor al que la app podría no estarle hablando.
+#
+#    Acá la app no usa el puerto publicado en absoluto —habla por el hostname `postgres`
+#    de la red de Docker—, así que el 5433 existe solo para poder inspeccionar la base a
+#    mano. Si al conectarte `SHOW server_version` devuelve 17.x, estás en el nativo y no
+#    en esta base: la de pre-prod es 16.x.
+#
+# 2. **Volumen propio** (`preprod_postgres_data`). `down -v` borra la base de pre-prod y
+#    no roza la de desarrollo ni la nativa.
+#
+# 3. **Credenciales propias**, en `.env.preprod`. La contraseña de la base de desarrollo
+#    sigue siendo recuperable del historial de git; esta base nace con una nueva y no
+#    hereda esa exposición.
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: preprod_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?falta POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-incident_ai_preprod}
+    volumes:
+      - preprod_postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    # 5433 y no 5432: ver la nota 1 de arriba. La app no lo usa.
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB:-incident_ai_preprod}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Esquema y semilla como paso previo al arranque, nunca desde el runtime (tarea 2).
+  # Si cada réplica aplicara el DDL al arrancar, tres réplicas lanzarían el CREATE INDEX
+  # HNSW en paralelo sobre la misma tabla.
+  init:
+    build: .
+    image: incident-app:preprod
+    container_name: preprod_init
+    restart: "no"
+    command: ["sh", "-c", "python scripts/migrate.py && python seed.py"]
+    env_file:
+      - .env.preprod
+    environment:
+      POSTGRES_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-incident_ai_preprod}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    build: .
+    image: incident-app:preprod
+    restart: unless-stopped
+    # Tres réplicas: sin `container_name` ni `ports`, que son incompatibles con escalar.
+    # Al puerto 8000 de cada réplica solo llega nginx, por la red interna.
+    deploy:
+      replicas: 3
+    env_file:
+      - .env.preprod
+    environment:
+      POSTGRES_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-incident_ai_preprod}
+      APP_ENTORNO: ${APP_ENTORNO:-desarrollo}
+      SESSION_SECRET: ${SESSION_SECRET:?falta SESSION_SECRET}
+      # Un worker por réplica: con tres réplicas, la concurrencia se ve en el reparto del
+      # proxy y no se confunde con el reparto interno de uvicorn. Ojo con el total de
+      # conexiones a Postgres: POSTGRES_POOL_MAX x workers x réplicas.
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      init:
+        condition: service_completed_successfully
+
+  # Reverse proxy. Es la pieza que pone a prueba la tarea 1: reparte sin afinidad de
+  # sesión, así que dos turnos de la misma conversación caen en réplicas distintas. Si el
+  # checkpointer de Postgres cumple lo que promete, el agente recuerda igual.
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: preprod_proxy
+    restart: unless-stopped
+    volumes:
+      - ./preprod/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - app
+
+volumes:
+  preprod_postgres_data:

@@ -2,7 +2,13 @@
 venv/
 
 # Environment variables
+# `.env.*` cubre también `.env.preprod` (Fase 4), que lleva credenciales reales de la
+# base de pre-producción. Las plantillas `*.example` sí se versionan: son lo que hace
+# el entorno reproducible sin filtrar nada.
 .env
+.env.*
+!.env.example
+!.env.preprod.example
 
 # Python cache
 __pycache__/
