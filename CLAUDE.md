@@ -29,7 +29,7 @@ Su regla de operación es estricta y manda sobre cualquier iniciativa propia:
 - Un commit por fase como mínimo. Si algo obliga a salirse del alcance descrito, parar y consultar.
 - El documento tiene una sección **"Lo que NO se toca"**: estructura del grafo, taxonomía `Literal`, pre-chequeo de FAQ con sus dos umbrales, hermeticidad de los tests y el ground truth del golden dataset.
 
-**Estado (2026-11-29):**
+**Estado (2026-12-06): las cinco fases cerradas.**
 
 | Fase | Alcance | Estado |
 |---|---|---|
@@ -37,15 +37,32 @@ Su regla de operación es estricta y manda sobre cualquier iniciativa propia:
 | 1 | Concurrencia y conexiones | ✅ cerrada |
 | 2 | Resiliencia y seguridad | ✅ cerrada |
 | 3 | Costo y calidad | ✅ cerrada |
-| 4 | Pre-producción | ⬜ pendiente |
+| 4 | Pre-producción | ✅ cerrada |
 
-Las notas de cierre de cada fase viven en el propio plan: qué criterios quedaron parciales y por qué, las decisiones tomadas y los hallazgos. **Leerlas antes de empezar la Fase 4.** Dos de la Fase 1 siguen vigentes: que el techo de carga es la cuota del proveedor y no el código, y que la recuperación automática ante caída de Postgres quedó verificada solo con tests, no contra una base real. De la Fase 2 quedan tres cosas abiertas, detalladas en [`docs/seguridad-fase2.md`](docs/seguridad-fase2.md): el tope de gasto diario con alerta no se implementó, el 429 real del proveedor no se reprodujo end-to-end y la imagen Docker no se construyó. La cuarta no es un pendiente sino una decisión: **la autenticación está apagada por defecto a pedido del dueño del repo**, así que B6 quedó cerrado solo a medias y a conciencia.
+Las notas de cierre de cada fase viven en el propio plan: qué criterios quedaron parciales y por qué, las decisiones tomadas y los hallazgos. **Leerlas antes de tocar nada de lo que cubrieron.** De la Fase 1 sigue vigente una: **el techo de carga es la cuota del proveedor y no el código**, confirmado en la Fase 4 con el error del proveedor en la mano (`Limit 2000000, Used 1999083`). La otra —la recuperación ante caída de Postgres verificada solo con dobles— **la cerró la Fase 4 contra una base real**: recuperación automática en 10,5 s con carga encima. De la Fase 2 quedaban tres cosas abiertas, detalladas en [`docs/seguridad-fase2.md`](docs/seguridad-fase2.md); la Fase 4 cerró dos (**se construyó la imagen Docker** y **se reprodujo el 429 real del proveedor**, de sobra), así que solo queda **el tope de gasto diario con alerta, que sigue sin implementarse**. Y una cuarta cosa de esa fase no es un pendiente sino una decisión: **la autenticación está apagada por defecto a pedido del dueño del repo**, así que B6 quedó cerrado solo a medias y a conciencia.
 
-De la Fase 3 quedan tres cosas abiertas, detalladas en sus notas de cierre:
+De la Fase 3 quedan dos cosas abiertas, detalladas en sus notas de cierre (la tercera, `seed.py` sin verificar dentro del contenedor, la cerró la Fase 4):
 
-- **`python seed.py` dentro del contenedor no se verificó**: está cableado (servicio `init` del compose, y el `Dockerfile` comprueba en el build que los prompts y `docs/knowledge/` estén en la imagen), pero la imagen nunca se construyó. Va junto con el `docker build` de la Fase 4.
 - **El umbral vectorial de 0.40 no garantiza la rama "sin resultados"** del agente de FAQ: una consulta ajena al dominio mide 0.410. El caso UM-22 de `evaluation/umbrales_faq.json` **se dejó fallando a propósito**; subir el umbral afecta a las tres tablas vectoriales, así que es una decisión a tomar con datos y no un arreglo pendiente.
 - **La cobertura de causas de `run_eval.py` (41%) no mide calidad**: compara contra palabras clave literales, así que un diagnóstico correcto con otras palabras puntúa bajo — el LLM-judge da 4,92/5 sobre las mismas respuestas. Si se va a usar como señal, hay que reescribirla como comparación semántica.
+
+La Fase 4 dejó tres hallazgos abiertos, todos en `main.py` y todos documentados con
+propuesta en [`docs/preprod-fase4.md`](docs/preprod-fase4.md) en vez de arreglados (eran
+código de producción, fuera del alcance de la fase):
+
+- **El rate limiting colapsa a un solo bucket detrás de un reverse proxy.**
+  `_clave_de_limite` cae a la IP cuando no hay `X-API-Key`, y detrás de un proxy esa IP es
+  la del proxy: **todas** las sesiones comparten el bucket de `RATE_LIMIT_INCIDENTES`
+  (30/minute por defecto). Medido con 50 usuarios: 20.860 de 21.356 peticiones con 429 en
+  30 segundos, ninguna del proveedor. Con la autenticación apagada por defecto, esto afecta
+  a cualquier despliegue multi-réplica. Arreglo: honrar `X-Forwarded-For` en la clave.
+- **Bajo saturación el sistema compite consigo mismo por la cuota:** el 31% de los tokens
+  consumidos se fue en peticiones que terminaron en 429 habiendo hecho ya ~1.100 tokens de
+  llamadas. Falta un control de admisión en el borde.
+- **`/ready` tarda 30 s en responder cuando Postgres no está.** Usa `pool.connection()` sin
+  timeout, así que hereda el de psycopg_pool; `POSTGRES_CONNECT_TIMEOUT` solo gobierna
+  `pool.open()`. Un readiness probe de 30 s es inútil para un orquestador. Arreglo de una
+  línea: `pool.connection(timeout=2)`.
 
 Y una advertencia de método que la Fase 3 pagó caro: **un cambio de prompt validado contra un solo dataset no está validado.** El golden set marcaba 100% mientras `run_eval.py` detectaba una regresión del 80% en prioridad, porque ninguno de los 30 casos del golden ejercita la frontera de `Alta`. Ante cualquier caso que se mueva, clasificar el dataset con las dos versiones del prompt en la misma corrida: cuesta un minuto y distingue el cambio propio de la deriva del proveedor, que fue la explicación equivocada dos veces en esa fase.
 
@@ -134,6 +151,47 @@ python scripts/migrate.py                 # aplica el esquema; paso previo, no c
 > (`uvicorn/config.py::get_loop_factory`), así que se le pasa la clase del loop
 > directamente. Funciona también con `--reload`. En Linux no hace falta: ahí uvicorn ya
 > elige un `SelectorEventLoop`.
+
+### Entorno de pre-producción (Fase 4)
+
+Tres réplicas detrás de nginx, con **su propia base**, aislado del entorno de desarrollo:
+
+```bash
+cp .env.preprod.example .env.preprod     # completar; la contraseña de la base es nueva, no la de dev
+docker compose -f docker-compose.preprod.yml --env-file .env.preprod up -d --build
+docker compose -f docker-compose.preprod.yml --env-file .env.preprod down -v   # borra solo esta base
+```
+
+La app queda en **http://127.0.0.1:8080** (nginx) y la base en el **5433**. Verificaciones:
+
+```bash
+docker compose -f docker-compose.preprod.yml --env-file .env.preprod run --rm --no-deps app   python scripts/verificar_seed.py --version-esperada 16   # tres tablas + camino de FAQ en vivo
+python preprod/probar_afinidad.py        # misma conversacion en replicas distintas
+python preprod/probar_caida_db.py        # Postgres 30s abajo, recuperacion automatica
+python preprod/muestreador.py --segundos 30 --salida loadtest/resultados/muestras.csv
+```
+
+> **El 5433 y la base propia son la solución a la ambigüedad de los dos Postgres, no una
+> comodidad.** `scripts/verificar_seed.py --version-esperada 16` y `probar_caida_db.py`
+> **abortan** si el servidor responde 17.x, porque entonces estarían mirando (o tirando) el
+> Postgres nativo de Windows y el resultado sería un falso verde.
+
+> **El `.dockerignore` excluye `.env.*` pero re-incluye `.env.example`.** La imagen
+> verificada de la Fase 4 contiene ese archivo con placeholders y ningún otro `.env`.
+
+> **Si cambias el número de réplicas, reinicia el proxy.** `preprod/nginx.conf` resuelve
+> `app` con el resolver de Docker en cada petición (`set $replicas app;` +
+> `proxy_pass http://$replicas:8000$request_uri;`) y **no** con un bloque `upstream`: con
+> `upstream` nginx resuelve una sola vez al arrancar y manda todo el tráfico a **una**
+> réplica, lo que hace pasar la prueba de afinidad de sesión sin probar nada.
+>
+> Tampoco le pongas `ip_hash`: la ausencia de afinidad es lo que se está verificando.
+
+**Capacidad medida (2026-12-06):** 8.490 tokens por incidente → **3,93 req/s** con la cuota
+de 2.000.000 TPM, o sea **~30 usuarios concurrentes**. A 50 la cuota se agota en 115 s. El
+criterio de salida vigente es p95 < 12 s, error < 1% (429 incluidos), 30 usuarios
+sostenidos; medido: p95 **10,0 s** y **0,000%** de error en régimen. Ojo con el arranque en
+frio: 30 usuarios de golpe producen una ráfaga de 429 que tarda ~150 s en acompasarse.
 
 ### Prueba de carga
 

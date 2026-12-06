@@ -161,6 +161,50 @@ una petición colgada 30 s.
 Arreglo propuesto, de una línea: `async with pool.connection(timeout=2) as conexion`. Es
 código de producción y quedó fuera del alcance de esta fase.
 
+## Tarea 6 — criterio de salida: fijado en 30 usuarios y verificado
+
+El criterio quedó acordado el 2026-12-06 bajando los 50 usuarios de la propuesta a **30**,
+con la justificación medida en el plan. Como los 30 eran una cifra **derivada** (3,93 req/s
+÷ 7,7 s por incidente), se validó con una corrida propia de 15 minutos antes de dar el
+criterio por cumplido.
+
+### Corrida de validación: 30 usuarios, 15 minutos
+
+| | Corrida completa | Régimen estacionario (t > 147 s) |
+|---|---|---|
+| Peticiones | 3.519 incidentes | 4.318 (todas las rutas) |
+| Fallos | 364 (**10,3%**) | **0 (0,000%)** |
+| p50 | 7,2 s | 3,2-7,2 s |
+| p95 | 10,0 s | **10,0 s** |
+
+**Todos los fallos ocurrieron antes del segundo 147.** Desde ahí hasta el final —**12,5
+minutos y 4.318 peticiones**— no hubo ni uno.
+
+La causa de la ráfaga inicial es el arranque: con `-r 5` los 30 usuarios lanzan su primer
+incidente casi a la vez y el pico instantáneo de tokens excede el bucket por minuto aunque
+el consumo medio quepa de sobra (en régimen el sistema se estabilizó en 5,75 req/s de
+peticiones totales). No es el sistema acercándose al filo: una vez acompasado, no volvió a
+fallar en 12 minutos.
+
+> **Consecuencia que no hay que tapar:** si en producción llegan 30 usuarios de golpe, la
+> ráfaga de 429 es real y la ve el usuario. El criterio se cumple **sostenido**, no en
+> frío. Mitigarlo es el mismo arreglo que H2 (control de admisión en el borde) más, en el
+> cliente, un reintento con backoff que hoy no existe.
+
+### Criterio de salida, estado final
+
+| Criterio | Objetivo | Medido | |
+|---|---|---|---|
+| p95 | < 12 s | **10,0 s** | ✅ |
+| Tasa de error (429 incluidos) | < 1% | **0,000%** sostenido · 10,3% con el arranque | ✅ sostenido |
+| Concurrencia sostenida | 30 usuarios | 30, 12,5 min sin un fallo | ✅ |
+| Recuperación ante caída de la base | automática | 10,5 s | ✅ |
+| Golden set | 100% cat. · ≥95% prior. | **30/30 y 30/30** | ✅ |
+| `pytest` | verde | **190/190** en 9,1 s | ✅ |
+
+Sin degradación tampoco en esta corrida: `/health` 7,0 ms de mediana (p95 33,8 · max 61,9),
+`/ready` 3/3 en las 28 muestras, conexiones entre 12 y 15, memoria 564 → 570 MB.
+
 ## Hallazgos abiertos
 
 ### H1 — El rate limiting colapsa a un solo bucket detrás de un proxy (alta)
