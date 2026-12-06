@@ -160,8 +160,24 @@ Lo que hay que saber antes de tocarlo:
   determinista: una base espejo que a veces es la principal no espeja nada.
 - **Volumen y credenciales propios.** No reutiliza `postgres_data`, que se inicializó con
   una contraseña que hoy solo está en el historial de git.
-- **El espejo arranca vacío.** Replica desde que se enciende; las filas anteriores de la
-  principal no se copian solas.
+- **El espejo guarda cada fila con el `id` de la base principal**, no con su propia
+  secuencia. Es lo que permite comparar las dos bases y reponer una fila perdida por un
+  fallo de replicación. Con secuencias independientes, un incidente nuevo quedaba 1898 en
+  la principal y 1895 en el espejo (medido), y entonces el `ON CONFLICT (id) DO NOTHING`
+  del script de copia saltaría una fila creyendo que ya está cuando ese id lo ocupa **otro**
+  incidente: el espejo divergiría y la herramienta de reparación taparía la divergencia.
+- **El espejo arranca vacío**, y el histórico se copia con:
+
+  ```bash
+  python scripts/copiar_al_espejo.py --simular   # dice qué haría
+  python scripts/copiar_al_espejo.py
+  ```
+
+  Conserva los `id` y los `created_at`, es idempotente (`ON CONFLICT (id) DO NOTHING`, así
+  que también sirve para reponer filas perdidas), adelanta la secuencia del espejo al
+  terminar, y **verifica por contenido**: compara un `md5` de las dos tablas, no solo el
+  conteo. Las 1.407 filas históricas se copiaron el 2026-12-06 y las dos huellas coinciden
+  (`811b2587a3194e...`).
 - **Está en su propio archivo de compose** porque compose interpola todo el archivo antes
   de elegir qué servicio levantar: dentro de `docker-compose.yml`, arrancar solo el espejo
   exigía definir las credenciales del Postgres de desarrollo (que usan `:?` desde la Fase 2).

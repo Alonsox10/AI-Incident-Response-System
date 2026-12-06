@@ -11,12 +11,20 @@ es lo que hace que esa copia sea segura de tener:
    usuario recibe su diagnóstico; el fallo se reporta, no se esconde.
 3. **El espejo se escribe después de la principal.** Al revés, una caída de la principal
    dejaría en el espejo filas que no existen en la base autoritativa.
-4. **Las dos escrituras usan el mismo SQL y los mismos valores.** Si no, el espejo sería
-   una copia parecida, que es peor que no tenerla.
+4. **Las dos escrituras usan las mismas columnas y los mismos valores**, y el espejo
+   guarda la fila con el **id de la principal**. Con ids independientes las dos bases
+   dejan de ser comparables y `scripts/copiar_al_espejo.py` —que repone filas con
+   `ON CONFLICT (id) DO NOTHING`— saltaría una fila creyendo que ya está cuando ese id lo
+   ocupa otro incidente.
 """
 from unittest.mock import AsyncMock, patch
 
-from tools.incidente_tools import INSERT_INCIDENTE, registrar_incidente
+from tools.incidente_tools import (
+    COLUMNAS_INCIDENTE,
+    INSERT_INCIDENTE,
+    INSERT_INCIDENTE_ESPEJO,
+    registrar_incidente,
+)
 
 
 class PoolFalso:
@@ -78,13 +86,11 @@ async def test_sin_variable_de_entorno_no_se_toca_el_espejo():
     espejo.assert_not_awaited()
 
 
-async def test_con_espejo_se_escribe_el_mismo_sql_y_los_mismos_valores():
+async def test_con_espejo_se_escriben_los_mismos_valores_con_el_id_de_la_principal():
     principal = PoolFalso(id_devuelto=100)
     espejo = PoolFalso(id_devuelto=7)
 
-    with patch("tools.incidente_tools.get_pool", new_callable=AsyncMock, return_value=principal), \
-         patch("tools.incidente_tools.espejo_configurado", return_value=True), \
-         patch("tools.incidente_tools.get_pool_espejo", new_callable=AsyncMock, return_value=espejo):
+    with patch("tools.incidente_tools.get_pool", new_callable=AsyncMock, return_value=principal),          patch("tools.incidente_tools.espejo_configurado", return_value=True),          patch("tools.incidente_tools.get_pool_espejo", new_callable=AsyncMock, return_value=espejo):
         resultado = await registrar_incidente(**DATOS)
 
     assert resultado == {
@@ -96,8 +102,33 @@ async def test_con_espejo_se_escribe_el_mismo_sql_y_los_mismos_valores():
 
     query_principal, params_principal = principal.ejecutadas[0]
     query_espejo, params_espejo = espejo.ejecutadas[0]
-    assert query_principal == query_espejo == INSERT_INCIDENTE
-    assert params_principal == params_espejo
+    assert query_principal == INSERT_INCIDENTE
+    assert query_espejo == INSERT_INCIDENTE_ESPEJO
+
+    # El espejo recibe exactamente lo mismo, precedido por el id de la principal.
+    assert params_espejo == (100, *params_principal)
+
+    # Las dos sentencias se construyen de la misma lista de columnas, asi que agregar una
+    # columna a mano en una sola deja de ser posible sin que esto falle.
+    for columna in COLUMNAS_INCIDENTE:
+        assert columna in query_principal
+        assert columna in query_espejo
+    assert "ON CONFLICT (id) DO NOTHING" in query_espejo
+
+
+async def test_sin_id_de_la_principal_no_se_replica():
+    """
+    Si el `RETURNING id` no devolviera nada, replicar con la secuencia del espejo crearia
+    una fila con un id que no corresponde a ningun incidente de la base autoritativa.
+    """
+    principal = PoolFalso(id_devuelto=None)
+    espejo = PoolFalso()
+
+    with patch("tools.incidente_tools.get_pool", new_callable=AsyncMock, return_value=principal),          patch("tools.incidente_tools.espejo_configurado", return_value=True),          patch("tools.incidente_tools.get_pool_espejo", new_callable=AsyncMock, return_value=espejo):
+        resultado = await registrar_incidente(**DATOS)
+
+    assert resultado["espejo"] == "error"
+    assert espejo.ejecutadas == []
 
 
 async def test_un_fallo_del_espejo_no_pierde_el_incidente():

@@ -39,20 +39,42 @@ async def search_incident_by_category(category: str):
         raise ValueError("Ocurrió un error al buscar incidentes por categoría.")
 
 
-# Un solo INSERT para la base principal y para el espejo. Estaba escrito dentro de
-# `registrar_incidente`, y al aparecer la replicación habría quedado duplicado: agregar una
+# Una sola lista de columnas para las dos escrituras. Estaba escrita dentro de
+# `registrar_incidente`, y al aparecer la replicación habría quedado duplicada: agregar una
 # columna y actualizar solo una de las dos copias dejaría el espejo desalineado sin que
 # nada fallara.
-INSERT_INCIDENTE = """
-INSERT INTO incidents
-    (session_id, title, description, category, priority,
-     possible_causes, recommendations, modelo, version_prompts)
-VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+COLUMNAS_INCIDENTE = (
+    "session_id", "title", "description", "category", "priority",
+    "possible_causes", "recommendations", "modelo", "version_prompts",
+)
+
+_HUECOS = ", ".join(["%s"] * len(COLUMNAS_INCIDENTE))
+
+INSERT_INCIDENTE = f"""
+INSERT INTO incidents ({", ".join(COLUMNAS_INCIDENTE)})
+VALUES ({_HUECOS})
 RETURNING id
 """
 
+# El espejo inserta con el **id de la base principal**, no con su propia secuencia.
+#
+# Medido el 2026-12-06: dejando que cada base numerara sola, un incidente nuevo quedó como
+# 1898 en la principal y 1895 en el espejo, porque la secuencia de la principal ya iba
+# adelantada. Con los espacios de id mezclados, `scripts/copiar_al_espejo.py` —que inserta
+# con el id de origen y `ON CONFLICT (id) DO NOTHING`— saltaría una fila creyendo que ya
+# está cuando ese id lo ocupa **otro** incidente: el espejo divergiría y la herramienta de
+# reparación taparía la divergencia.
+#
+# Con el id compartido, comparar las dos bases es trivial y reponer una fila perdida por un
+# fallo de replicación vuelve a ser seguro. `ON CONFLICT` hace que reintentar no explote.
+INSERT_INCIDENTE_ESPEJO = f"""
+INSERT INTO incidents (id, {", ".join(COLUMNAS_INCIDENTE)})
+VALUES (%s, {_HUECOS})
+ON CONFLICT (id) DO NOTHING
+"""
 
-async def _replicar_en_espejo(valores: tuple) -> str:
+
+async def _replicar_en_espejo(incidente_id: int | None, valores: tuple) -> str:
     """
     Escribe el mismo incidente en la base espejo, si está configurada.
 
@@ -69,16 +91,21 @@ async def _replicar_en_espejo(valores: tuple) -> str:
     if not espejo_configurado():
         return "desactivado"
 
+    if incidente_id is None:
+        # Sin el id de la principal no se puede mantener la correspondencia, y una copia
+        # con id propio es peor que no tenerla: ensucia el espacio de ids del espejo.
+        logger.warning("[DB-ESPEJO] Sin id de la base principal: no se replica")
+        return "error"
+
     try:
         inicio = time.perf_counter()
         pool = await get_pool_espejo()
         # También acá: sin `timeout` explícito, esperar una conexión libre del pool usa el
         # default de psycopg_pool (30 s). El espejo no justifica tener a nadie esperando.
         async with pool.connection(timeout=CONNECT_TIMEOUT_ESPEJO) as conexion:
-            cur = await conexion.execute(INSERT_INCIDENTE, valores)
-            fila = await cur.fetchone()
+            await conexion.execute(INSERT_INCIDENTE_ESPEJO, (incidente_id, *valores))
         logger.info(
-            f"[DB-ESPEJO] Incidente replicado | id={fila[0] if fila else None} "
+            f"[DB-ESPEJO] Incidente replicado | id={incidente_id} "
             f"| tiempo={time.perf_counter() - inicio:.3f}s"
         )
         return "ok"
@@ -159,7 +186,7 @@ async def registrar_incidente(
         # Después de que la principal confirmó, nunca antes: el espejo es una copia, y si
         # se escribiera primero una caída de la principal dejaría filas que no existen en
         # la base autoritativa.
-        estado_espejo = await _replicar_en_espejo(valores)
+        estado_espejo = await _replicar_en_espejo(incidente_id, valores)
 
         return {
             "status": "success",
