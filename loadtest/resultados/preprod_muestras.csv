@@ -1,0 +1,4 @@
+momento,segundo,health_ms,health_ok,replicas_ready,conexiones_db,conexiones_activas,conexiones_idle,mem_mb_total,mem_mb_por_replica,incidentes_completados,duracion_media_s,tokens_entrada,tokens_salida
+2026-12-06T20:15:43+00:00,4,86.0,1,3,8,1,7,465.3,155 153 157,0,0.0,147767,2979
+2026-12-06T20:16:17+00:00,39,21.9,1,3,13,1,12,489.5,163 162 165,234,7.23,1903907,105176
+2026-12-06T20:16:52+00:00,73,27.1,1,3,13,1,12,493.8,165 163 166,445,7.46,3493706,197014
