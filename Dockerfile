@@ -25,7 +25,11 @@ COPY requirements.txt .
 # así que pip la ignora en Linux. Antes hacía falta un `grep -v win32` a un archivo
 # intermedio, que ocultaba el motivo real y se habría llevado por delante cualquier otro
 # paquete con "win32" en el nombre.
-RUN pip install --no-cache-dir -r requirements.txt
+# `--timeout`/`--retries` por encima de los defaults (15 s y 5): construyendo la
+# imagen por primera vez (Fase 4) el build murió dos veces con ReadTimeoutError de
+# files.pythonhosted.org a los ~150 s. Un build de 10 minutos que falla por una
+# descarga lenta no dice nada sobre el proyecto y cuesta otros 10 repetirlo.
+RUN pip install --no-cache-dir --timeout 60 --retries 10 -r requirements.txt
 
 # ─── Etapa 2: runtime ─────────────────────────────────────────────────────────
 FROM python:3.12-slim

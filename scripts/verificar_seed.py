@@ -17,6 +17,11 @@ Sale con código 1 si algo no está. Gasta una llamada de embeddings (unos pocos
 import argparse
 import asyncio
 import sys
+from pathlib import Path
+
+# Igual que en `scripts/migrate.py`: al invocar el script por ruta, Python pone
+# `scripts/` en sys.path y no la raiz del proyecto, asi que `import database` falla.
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 # Este import tiene que estar a nivel de módulo y antes que cualquier otra cosa que
 # cree un event loop: `database/db.py` fija la política de loop de Windows al importarse,
