@@ -45,9 +45,16 @@ def correr(*args: str) -> str:
     return subprocess.run(args, capture_output=True, text=True, timeout=120).stdout.strip()
 
 
-def sondear(ruta: str) -> tuple[int, dict]:
+def sondear(ruta: str, timeout: int = 10) -> tuple[int, dict]:
+    """
+    Devuelve (codigo, cuerpo). El codigo 0 significa que la peticion no llego a
+    responder: es un fallo del sondeo, no una respuesta del servicio, y el veredicto lo
+    trata aparte. Medido el 2026-12-06: con la base caida `/ready` tarda 30 s en
+    contestar (`pool.connection()` usa el timeout por defecto de psycopg_pool), asi que
+    un sondeo de 10 s lo lee como caido sin haber visto su respuesta.
+    """
     try:
-        with urllib.request.urlopen(f"{PROXY}{ruta}", timeout=10) as r:
+        with urllib.request.urlopen(f"{PROXY}{ruta}", timeout=timeout) as r:
             return r.status, json.loads(r.read())
     except urllib.error.HTTPError as e:
         try:
@@ -75,13 +82,20 @@ def main() -> int:
     bitacora: list[tuple[float, str, int, bool]] = []
     t0 = time.time()
 
-    def muestra(etiqueta: str) -> tuple[int, bool]:
+    def muestra(etiqueta: str) -> tuple[int, bool, bool]:
         cod_h, _ = sondear("/health")
-        cod_r, cuerpo = sondear("/ready")
+        t_ready = time.perf_counter()
+        cod_r, cuerpo = sondear("/ready", timeout=60)
+        ms_ready = (time.perf_counter() - t_ready) * 1000
         pg = bool(cuerpo.get("checks", {}).get("postgres"))
+        # Solo cuenta como "lo reporto" si el servicio efectivamente contesto.
+        reportado = cod_r != 0
         bitacora.append((round(time.time() - t0, 1), etiqueta, cod_h, pg))
-        print(f"  t={time.time()-t0:6.1f}s  {etiqueta:<22} /health={cod_h}  /ready={cod_r}  postgres={pg}")
-        return cod_h, pg
+        print(
+            f"  t={time.time()-t0:6.1f}s  {etiqueta:<22} /health={cod_h}  "
+            f"/ready={cod_r} ({ms_ready:.0f}ms)  postgres={pg}"
+        )
+        return cod_h, pg, reportado
 
     print("\n== IDENTIDAD DE LA BASE QUE SE VA A TIRAR ==")
     version = version_de_la_base()
@@ -95,7 +109,7 @@ def main() -> int:
         return 1
 
     print("\n== ANTES ==")
-    cod_h, pg = muestra("reposo")
+    cod_h, pg, _ = muestra("reposo")
     if not pg:
         print("\nABORTA: /ready ya dice postgres=false antes de empezar.")
         return 1
@@ -105,21 +119,22 @@ def main() -> int:
     caida_inicio = time.time()
     vio_503 = False
     while time.time() - caida_inicio < args.segundos:
-        cod_h, pg = muestra("caida")
+        cod_h, pg, reportado = muestra("caida")
         if cod_h != 200:
             fallos.append(
                 f"/health devolvio {cod_h} con la base caida: deberia seguir en 200, "
                 "porque un orquestador lo leeria como replica enferma y reiniciaria "
                 "procesos sanos durante una caida de datos"
             )
-        if not pg:
+        if reportado and not pg:
             vio_503 = True
         time.sleep(5)
 
     if not vio_503:
         fallos.append(
-            "/ready nunca reporto postgres=false con el contenedor parado: la aplicacion "
-            "no estaba usando esa base y la prueba es un falso verde"
+            "/ready nunca CONTESTO postgres=false con el contenedor parado: o la "
+            "aplicacion no estaba usando esa base (falso verde), o el endpoint no llego "
+            "a responder dentro del sondeo"
         )
 
     print("\n== BASE DE VUELTA (sin intervencion en la app) ==")
@@ -127,7 +142,7 @@ def main() -> int:
     recuperado_en = None
     espera_inicio = time.time()
     while time.time() - espera_inicio < 120:
-        cod_h, pg = muestra("recuperando")
+        cod_h, pg, _ = muestra("recuperando")
         if pg:
             recuperado_en = round(time.time() - espera_inicio, 1)
             break

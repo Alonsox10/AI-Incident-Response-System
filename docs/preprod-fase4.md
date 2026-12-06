@@ -107,6 +107,48 @@ La latencia tampoco sube con el tamaño del checkpoint: el tráfico multi-turno
 (`[multi-turno]`, 3 turnos sobre la misma cookie) fue **más rápido** que el de un turno
 (p50 2.700 ms contra 2.800 ms), consistente con que la poda acota el historial.
 
+## Tarea 5 — fallo controlado de Postgres durante la carga: ✅
+
+Ejecutado el 2026-12-06 con 20 usuarios en vuelo (`preprod/probar_caida_db.py`).
+
+| Comprobación | Resultado |
+|---|---|
+| Identidad de la base tirada | `16.14 (Debian)` — la de pre-producción, no el nativo 17.10 |
+| `/health` durante la caída | **200 siempre**, en todas las muestras |
+| `/ready` durante la caída | **503** con `{"grafo":true,"postgres":false}` |
+| Peticiones en vuelo | 24 fallaron con `base_no_disponible` (503 + `Retry-After: 5`) |
+| Recuperación | **automática, 10,5 s** tras levantar la base, sin tocar la aplicación |
+
+Esto cierra el hallazgo **B2** contra una base real y no contra dobles, que es lo que las
+notas de cierre de la Fase 1 dejaron pendiente: *"la recuperación automática ante caída de
+Postgres quedó verificada solo con tests"*. El descarte del pool cuando `get_pool()` falla
+—la decisión documentada en `database/db.py`— es lo que lo hace posible.
+
+> **Defecto de mi propio arnés, encontrado y corregido antes de dar el resultado por
+> bueno.** La primera ejecución imprimió `/ready=0 postgres=False` y el veredicto lo contó
+> como "el servicio reportó la caída". No era eso: el `0` significaba que el sondeo murió
+> en su timeout de 10 s sin ver ninguna respuesta. Medido aparte, `/ready` **sí** contesta
+> 503 con `postgres: false`, pero tarda 30 segundos. El arnés ahora distingue "no contestó"
+> de "contestó que no está listo", y falla si solo ve lo primero.
+
+### H5 — `/ready` tarda 30 s en decir que no está listo (alta)
+
+Medido tres veces durante la caída: `503` en **30,0 s**, con el log diciendo
+`[READY] Postgres no disponible: couldn't get a connection after 30.00 sec`.
+
+La causa es que el handler usa `pool.connection()` sin timeout, así que hereda el de
+psycopg_pool (30 s). `POSTGRES_CONNECT_TIMEOUT=10` no aplica acá: solo gobierna
+`pool.open()`.
+
+Por qué importa: un readiness probe que tarda 30 s en responder es inútil para un
+orquestador. Kubernetes trae `timeoutSeconds: 1` por defecto, así que el probe se cortaría
+por timeout y marcaría la réplica como no lista — el resultado correcto, pero por la razón
+equivocada y sin la información del cuerpo. Y durante una caída de la base, cada probe deja
+una petición colgada 30 s.
+
+Arreglo propuesto, de una línea: `async with pool.connection(timeout=2) as conexion`. Es
+código de producción y quedó fuera del alcance de esta fase.
+
 ## Hallazgos abiertos
 
 ### H1 — El rate limiting colapsa a un solo bucket detrás de un proxy (alta)
@@ -152,9 +194,6 @@ que raspe cada réplica (el patrón normal de Prometheus) o un agregador.
 
 ## Pendiente de la fase
 
-- **Tarea 5 (fallo controlado de Postgres durante la carga)**: el script está escrito y
-  verificado (`preprod/probar_caida_db.py`) pero **no se ejecutó durante la corrida**.
-  Requiere una ventana de carga nueva.
 - **Criterio de salida**: acordado el 2026-12-06 — 50 usuarios sostenidos y los 429 del
   proveedor **cuentan** como fallo. Con ese criterio la corrida **no pasa** (76% de
   error), y pasa en la ventana en que hay cuota.
