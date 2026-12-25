@@ -1,253 +1,226 @@
 # Reporte de Agentes — AI Incident Response System
 
-> Generado el: 2026-06-16  
-> Resultado general: **23/23 pruebas aprobadas** (19 unitarias + 4 de integración)
+> Actualizado el: 2026-12-24, contra el commit `335e90c`
+> Resultado general: **197/197 pruebas aprobadas** (161 unitarias + 36 de integración)
+>
+> La suite usa dobles para el LLM y para Postgres: valida la lógica y el cableado, no la
+> calidad de las respuestas. Esa se mide aparte, en [evaluation/README.md](../evaluation/README.md).
 
 ---
 
-## 1. Classifier Agent
+## 1. Vista general
 
-### Nombre
-`classifier_agent` — definido en [agents/classifier_agent.py](../agents/classifier_agent.py)
+El sistema es un grafo de LangGraph definido en [graphs/incidente_graph.py](../graphs/incidente_graph.py),
+con cuatro agentes y un nodo de herramientas. El modelo es `gpt-4o-mini`
+([models/nombre.py](../models/nombre.py)), con temperatura 0.
 
-### Funcionalidad
-Analiza la descripción de un incidente y lo clasifica en tres dimensiones:
-
-| Campo | Tipo | Descripción |
-|---|---|---|
-| `category` | `str` | Categoría del incidente (ej. "Error backend", "Seguridad", "Infraestructura") |
-| `priority` | `str` | Nivel de severidad (High / Medium / Low) |
-| `possible_causes` | `list[str]` | Lista de posibles causas raíz |
-| `current_step` | `str` | Siempre retorna `"classifier_done"` para indicar que terminó |
-
-El agente lee su prompt desde `prompt/classify_agent.md`, toma el último mensaje del usuario en el estado compartido y utiliza un LLM con salida estructurada (`llm.with_structured_output(IncidentClassificationOutput)`) para garantizar que la respuesta siempre cumpla el esquema `IncidentClassificationOutput`.
-
-### Relación con otros agentes
-
-```
-Orchestrator Agent
-      │
-      │  (decide enrutar a classifier)
-      ▼
- Classifier Agent  ──── popula category, priority, possible_causes ────▶  Orchestrator Agent
-                                                                              (siguiente decisión)
-```
-
-- **Precedido por:** `orchestrator_agent`, que evalúa el estado y decide llamar al clasificador cuando `current_step` es `None`.
-- **Seguido por:** `orchestrator_agent` nuevamente, que al ver `current_step = "classifier_done"` decide enrutar al agente de recomendación.
-- **No interactúa directamente** con `recomendation_agent`, pero sus salidas (`category`, `priority`) son consumidas por él.
-
-### Posibles errores
-
-| Error | Causa | Comportamiento |
-|---|---|---|
-| `ValueError("Ocurrió un error en el agente clasificador.")` | Cualquier excepción interna (fallo del LLM, archivo de prompt no encontrado, estado malformado) | Se captura con `except Exception`, se registra en el logger y se relanza como `ValueError` |
-| `KeyError` | Si `state["messages"]` está vacío o no existe | Provoca el `ValueError` anterior al intentar `state["messages"][-1]` |
-| `FileNotFoundError` | Si `prompt/classify_agent.md` no existe en el directorio de ejecución | Provoca el `ValueError` anterior |
-| `ValidationError` (Pydantic) | Si el LLM retorna un output que no cumple `IncidentClassificationOutput` | Capturado como excepción genérica y envuelto en `ValueError` |
-| Warning de compatibilidad | `gpt-4` no soporta `json_schema`, cae a `function_calling` automáticamente | No es un error bloqueante, solo un `UserWarning` de `langchain_openai` |
-
-### Pruebas realizadas
-
-**Archivo:** [tests/unit/test_classifier.py](../tests/unit/test_classifier.py)  
-**Total: 7 pruebas — todas PASSED**
-
-| # | Nombre del test | Qué verifica | Resultado |
+| Nodo | Función | ¿Llama al LLM? | ¿Tiene tools? |
 |---|---|---|---|
-| 1 | `test_classifies_backend_incident` | Que retorna `category = "Error backend"` ante un incidente de backend | PASSED |
-| 2 | `test_classifies_security_incident` | Que retorna `category = "Seguridad"` ante un incidente de seguridad | PASSED |
-| 3 | `test_classifies_infrastructure_incident` | Que retorna `category = "Infraestructura"` ante un incidente de infraestructura | PASSED |
-| 4 | `test_returns_list_of_possible_causes` | Que `possible_causes` es siempre una lista | PASSED |
-| 5 | `test_always_sets_current_step_to_classifier_done` | Que `current_step` siempre es `"classifier_done"` | PASSED |
-| 6 | `test_returns_all_required_keys` | Que la respuesta contiene `category`, `priority`, `possible_causes` y `current_step` | PASSED |
-| 7 | `test_raises_value_error_on_llm_failure` | Que lanza `ValueError` cuando el LLM falla | PASSED |
-
-**Estrategia de prueba:** Se mockea `agents.classifier_agent.llm_structured` para simular respuestas del LLM sin realizar llamadas reales a la API.
-
----
-
-## 2. Orchestrator Agent
-
-### Nombre
-`orchestrator_agent` — definido en [agents/orchestrator_agent.py](../agents/orchestrator_agent.py)
-
-### Funcionalidad
-Es el punto de entrada y el enrutador central del workflow. Se ejecuta **dos veces** en cada flujo normal:
-
-1. **Primera ejecución:** Lee el mensaje del usuario y el estado vacío → decide enrutar a `classifier`.
-2. **Segunda ejecución:** Lee el estado ya clasificado (`current_step = "classifier_done"`) → decide enrutar a `recommendation`.
-
-El agente construye un contexto de workflow que incluye `category`, `priority`, `recommendations` y `current_step`, y se lo envía al LLM junto con el prompt de `prompt/orquestator.md`. El LLM retorna una decisión estructurada con `next_agent` ∈ `{"classifier", "recommendation", "end"}`.
-
-| Campo retornado | Tipo | Valores posibles |
-|---|---|---|
-| `next_agent` | `Literal` | `"classifier"` / `"recommendation"` / `"end"` |
-
-### Relación con otros agentes
+| `orchestrator` | Decide el siguiente nodo | Solo si ni el estado ni las FAQs lo resuelven | No |
+| `classifier` | Asigna categoría, prioridad y posibles causas | Sí, 1 vez | No |
+| `recommendation` | Redacta el diagnóstico y registra el incidente | Sí, 2 veces | Sí, 2 |
+| `faq` | Responde preguntas de procedimiento | Solo con similitud intermedia | No |
+| `tools` | Ejecuta las tools que pidió `recommendation` | No | — |
 
 ```
-         ┌──────────────────────────────────────┐
-         │          Orchestrator Agent           │
-         │  (entry point del StateGraph)         │
-         └──────┬──────────────┬────────────────┘
-                │              │
-     next_agent=│"classifier"  │ next_agent="end"
-                ▼              ▼
-       Classifier Agent      END
-                │
-                │ (regresa al orchestrator)
-                ▼
-       Orchestrator Agent
-                │
-     next_agent=│"recommendation"
-                ▼
-      Recommendation Agent
-                │
-                ▼
-           Tools Node
-                │
-                ▼
-              END
+orchestrator ──> classifier ──> orchestrator ──> recommendation ──> tools ──> recommendation ──> END
+     │                               └── (reporte sin síntoma) ──> END
+     ├────────> faq ──> END
+     └────────> END
 ```
 
-- **Controla el flujo completo** del grafo LangGraph (`graphs/incidente_graph.py`).
-- La función `router` en [graphs/router.py](../graphs/router.py) lee `state["next_agent"]` y lo usa como edge condicional.
-- Es el único agente que decide si el clasificador y el recomendador se ejecutan o no.
+### Formas de terminar
 
-### Posibles errores
-
-| Error | Causa | Comportamiento |
-|---|---|---|
-| `ValueError("Ocurrió un error en el agente orquestador.")` | Cualquier excepción interna | Capturada con `except Exception`, registrada y relanzada |
-| Bucle infinito | Si el LLM nunca retorna `"end"` | El grafo no tiene límite de iteraciones explícito; podría ciclar |
-| `FileNotFoundError` | Si `prompt/orquestator.md` no existe | Provoca el `ValueError` anterior |
-| Decisión incorrecta del LLM | Si el modelo elige mal el siguiente agente | No hay validación post-LLM del valor retornado más allá del tipo Pydantic |
-| Warning de compatibilidad | `gpt-4` no soporta `json_schema` | `UserWarning` no bloqueante, cae a `function_calling` automáticamente |
-
-### Pruebas realizadas
-
-**Archivo:** [tests/unit/test_orchestrator.py](../tests/unit/test_orchestrator.py)  
-**Total: 6 pruebas — todas PASSED**
-
-| # | Nombre del test | Qué verifica | Resultado |
+| `current_step` final | Significado | ¿Consulta el RAG de incidentes? | ¿Registra el incidente? |
 |---|---|---|---|
-| 1 | `test_routes_to_classifier_when_no_step` | Que retorna `next_agent = "classifier"` cuando `current_step` es `None` | PASSED |
-| 2 | `test_routes_to_recommendation_after_classifier` | Que retorna `next_agent = "recommendation"` cuando `current_step = "classifier_done"` | PASSED |
-| 3 | `test_routes_to_end_when_workflow_complete` | Que retorna `next_agent = "end"` cuando el workflow está completo | PASSED |
-| 4 | `test_response_contains_next_agent_key` | Que la respuesta siempre contiene la clave `next_agent` | PASSED |
-| 5 | `test_llm_is_called_once_per_invocation` | Que el LLM se llama exactamente una vez por invocación | PASSED |
-| 6 | `test_raises_value_error_on_llm_failure` | Que lanza `ValueError` cuando el LLM falla | PASSED |
-
-**Estrategia de prueba:** Se mockea `agents.orchestrator_agent.llm_structured` para controlar la decisión de enrutamiento sin llamadas reales a la API.
+| `recommendation_done` | Diagnóstico entregado | Sí | Sí (ver la limitación 1) |
+| `faq_done` | Respondido como FAQ | No | No |
+| `needs_detail` | Falta un síntoma concreto; se pidió más detalle | No | No |
 
 ---
 
-## 3. Recommendation Agent
+## 2. Tools
 
-### Nombre
-`recomendation_agent` — definido en [agents/recomendation_agent.py](../agents/recomendation_agent.py)
+Una tool es una función marcada con `@tool` que el LLM puede pedir. Para estar activa tiene
+que figurar en dos listas: el `bind_tools` de [models/llm.py](../models/llm.py), que se la
+ofrece al modelo, y el `ToolNode` del grafo, que la ejecuta.
+`test_el_toolnode_despacha_exactamente_lo_que_esta_bindeado` verifica que ambas coincidan.
 
-### Funcionalidad
-Genera recomendaciones accionables basadas en el incidente ya clasificado. Utiliza un LLM con herramientas (`llm_bind_tools`) para poder consultar y escribir en la base de datos de incidentes pasados.
+| Tool | Archivo | Qué hace | Resultados | Estado |
+|---|---|---|---|---|
+| `search_knowledge_base_rag` | [tools/rag_tools.py](../tools/rag_tools.py) | Búsqueda vectorial en `knowledge_base` (documentación técnica) | 4 | **Activa** |
+| `search_similar_incidents_rag` | [tools/rag_tools.py](../tools/rag_tools.py) | Búsqueda vectorial en `incident_embeddings` (casos resueltos) | 3 | **Activa** |
+| `search_incident_by_category` | [tools/incidente_tools.py](../tools/incidente_tools.py) | Filtro SQL por categoría exacta en `incidents` | 5 | Definida, sin enlazar; solo se usa en tests |
 
-**Contexto que recibe del estado:**
+### Operaciones que no son tools
 
-| Campo | Fuente |
+- **`registrar_incidente`** ([tools/incidente_tools.py](../tools/incidente_tools.py)): la llama el
+  código al cerrar el diagnóstico. Reemplazó en la Fase 3 a la tool `insert_incident`, que
+  dependía de que el modelo la pidiera y grababa antes de que existiera el diagnóstico. Si hay
+  una base espejo configurada, también replica allí el incidente.
+- **`search_faqs`** ([database/vector_db.py](../database/vector_db.py)): la llaman directamente
+  `faq_agent` y el pre-chequeo del orquestador, porque en ambos casos la búsqueda es obligatoria.
+
+---
+
+## 3. Orchestrator Agent
+
+**Definición:** `orchestrator_agent` en [agents/orchestrator_agent.py](../agents/orchestrator_agent.py)
+· **Prompt:** `prompt/orquestator.md`
+
+Es el punto de entrada del grafo. Devuelve `next_agent` ∈ `{classifier, recommendation, faq, end}`
+y lo decide en este orden:
+
+1. **Por estado, sin LLM.** La tabla `TRANSICIONES_POR_ESTADO` de
+   [graphs/router.py](../graphs/router.py) resuelve lo que `current_step` ya determina:
+
+   | `current_step` | Siguiente nodo |
+   |---|---|
+   | `classifier_done` | `recommendation` |
+   | `needs_detail`, `recommendation_done`, `faq_done` | `end` |
+
+2. **Por coincidencia con una FAQ, sin LLM.** Solo en el primer paso: si la similitud alcanza
+   `FAQ_ROUTING_THRESHOLD` (0.85 por defecto), va a `faq`.
+3. **Con el LLM.** Si nada de lo anterior aplica, elige con salida estructurada
+   (`OrquestatorOutput`) y hasta tres mensajes previos del usuario como contexto.
+
+En un incidente normal se ejecuta dos veces, pero llama al LLM como máximo una. `router` consulta
+la misma tabla, así que el estado prevalece aunque el modelo decida otra cosa.
+
+**Error que lanza:** `ErrorDelOrquestador`.
+
+---
+
+## 4. Classifier Agent
+
+**Definición:** `classifier_agent` en [agents/classifier_agent.py](../agents/classifier_agent.py)
+· **Prompt:** `prompt/classify_agent.md`
+
+Clasifica el último mensaje con salida estructurada (`IncidentClassificationOutput`). La taxonomía
+es cerrada: el modelo no puede devolver valores fuera de estas listas.
+
+| Campo | Valores |
 |---|---|
-| `messages[-1].content` | Descripción original del usuario |
-| `category` | Salida del `classifier_agent` |
-| `priority` | Salida del `classifier_agent` |
+| `category` | `Error backend`, `Error frontend`, `Infraestructura`, `Redes`, `Seguridad` |
+| `priority` | `Alta`, `Media`, `Baja` |
+| `possible_causes` | Lista de textos |
+| `informacion_suficiente` | `true` / `false` |
 
-**Herramientas disponibles:**
+- **Con información suficiente:** guarda la clasificación y marca `classifier_done`.
+- **Sin un síntoma concreto:** descarta la clasificación, pide más detalle y marca `needs_detail`.
 
-| Herramienta | Descripción |
+En ambos casos vuelve al orquestador.
+
+**Error que lanza:** `ErrorDelClasificador`.
+
+---
+
+## 5. Recommendation Agent
+
+**Definición:** `recomendation_agent` en [agents/recomendation_agent.py](../agents/recomendation_agent.py)
+· **Prompt:** `prompt/recomendation_agent.md`
+
+Es el único agente con tools. Trabaja en dos pasadas dentro del mismo request:
+
+| | Primera pasada | Segunda pasada |
+|---|---|---|
+| **Modelo** | `llm_bind_tools` (con tools) | `llm` (sin tools) |
+| **Entrada** | Reporte, categoría y prioridad | Historial podado + resultados de las tools |
+| **Salida** | Pedido de las dos búsquedas RAG | Diagnóstico final |
+| **Después** | `ToolNode` ejecuta las búsquedas | Registra el incidente y termina |
+
+La segunda pasada va sin tools a propósito. Con ellas el modelo podía pedir otra búsqueda en vez de
+redactar; en la Fase 3 se midieron 486 pasadas en un solo request.
+
+Al terminar, los mensajes de las tools se eliminan del estado (`RemoveMessage`). Por eso no se puede
+comprobar si las tools corrieron mirando el estado final.
+
+| Campo retornado | Contenido |
 |---|---|
-| `search_incident_by_category` | Consulta PostgreSQL buscando incidentes similares por categoría |
-| `insert_incident` | Almacena el nuevo incidente en la base de datos |
+| `messages` | Respuesta del modelo y borrado de los mensajes de tools |
+| `recommendations` | Texto del diagnóstico |
+| `current_step` | `recommendation_done` |
 
-**Campos retornados:**
-
-| Campo | Tipo | Descripción |
-|---|---|---|
-| `messages` | `list` | Lista con la respuesta del LLM (habilita el nodo de tools) |
-| `recommendations` | `str` | Contenido textual de las recomendaciones generadas |
-| `current_step` | `str` | Siempre `"recommendation_done"` |
-
-### Relación con otros agentes
-
-```
-Orchestrator Agent
-      │
-      │ (next_agent = "recommendation")
-      ▼
-Recommendation Agent  ──── tool_calls ────▶  Tools Node (PostgreSQL)
-      │                                             │
-      │◀────────────────── tool results ────────────┘
-      │
-      ▼
-    END
-```
-
-- **Precedido por:** `orchestrator_agent` (segunda ejecución) que lo activa tras `"classifier_done"`.
-- **Consume directamente** los campos `category` y `priority` generados por `classifier_agent`.
-- **Interactúa con la base de datos** a través del nodo de herramientas de LangGraph, no directamente.
-- Es el **último agente activo** del grafo antes de terminar.
-
-### Posibles errores
-
-| Error | Causa | Comportamiento |
-|---|---|---|
-| `ValueError("Ocurrió un error en el agente de recomendación.")` | Cualquier excepción interna | Capturada con `except Exception`, registrada y relanzada |
-| `KeyError` | Si `state["category"]` o `state["priority"]` no existen (el clasificador no se ejecutó antes) | Provoca el `ValueError` anterior |
-| `FileNotFoundError` | Si `prompt/recomendation_agent.md` no existe | Provoca el `ValueError` anterior |
-| Error de conexión a base de datos | Si PostgreSQL no está disponible cuando se invocan las herramientas | La herramienta falla, el LLM recibe un error como resultado de tool |
-| Recomendaciones vacías | Si el LLM retorna contenido vacío (`response.content = ""`) | El campo `recommendations` queda vacío sin lanzar error |
-
-### Pruebas realizadas
-
-**Archivo:** [tests/unit/test_recommendation.py](../tests/unit/test_recommendation.py)  
-**Total: 6 pruebas — todas PASSED**
-
-| # | Nombre del test | Qué verifica | Resultado |
-|---|---|---|---|
-| 1 | `test_returns_messages_and_recommendations` | Que la respuesta contiene `messages`, `recommendations` y `current_step` | PASSED |
-| 2 | `test_recommendations_content_matches_llm_response` | Que `recommendations` es exactamente el contenido de la respuesta del LLM | PASSED |
-| 3 | `test_sets_current_step_to_recommendation_done` | Que `current_step` siempre es `"recommendation_done"` | PASSED |
-| 4 | `test_messages_list_contains_llm_response` | Que `messages` contiene exactamente el `AIMessage` retornado por el LLM | PASSED |
-| 5 | `test_uses_category_and_priority_from_state` | Que el contexto enviado al LLM incluye `category` y `priority` del estado | PASSED |
-| 6 | `test_raises_value_error_on_llm_failure` | Que lanza `ValueError` cuando el LLM falla | PASSED |
-
-**Estrategia de prueba:** Se mockea `agents.recomendation_agent.llm_bind_tools` para simular respuestas del LLM con herramientas sin llamadas reales a la API ni a la base de datos.
+**Error que lanza:** `ErrorDeRecomendacion`. Un fallo al registrar el incidente no lanza error: se
+escribe en el log y el usuario recibe igual su diagnóstico.
 
 ---
 
-## Pruebas de Integración (flujo completo)
+## 6. FAQ Agent
 
-**Archivo:** [tests/integration/test_full_flow.py](../tests/integration/test_full_flow.py)  
-**Total: 4 pruebas — todas PASSED**
+**Definición:** `faq_agent` en [agents/faq_agent.py](../agents/faq_agent.py)
+· **Prompt:** `prompt/faq_agent.md`
 
-Estas pruebas ejecutan el grafo completo de LangGraph con todos los agentes mockeados, verificando que la orquestación funciona correctamente de extremo a extremo.
+Responde preguntas de procedimiento. No clasifica, no registra incidentes y termina en una pasada.
+Busca hasta 3 FAQs y actúa según la mejor similitud:
 
-| # | Nombre del test | Qué verifica | Resultado |
-|---|---|---|---|
-| 1 | `test_complete_workflow_state_after_execution` | Que el estado final tiene todos los campos correctamente poblados tras el flujo completo | PASSED |
-| 2 | `test_each_agent_is_called_correct_number_of_times` | Que el orchestrator se llama 2 veces, el classifier 1 vez y recommendation 1 vez | PASSED |
-| 3 | `test_orchestrator_shortcuts_to_end` | Que si el orchestrator decide `"end"` directamente, classifier y recommendation no se invocan | PASSED |
-| 4 | `test_database_tool_is_called_with_correct_category` | Que la herramienta de base de datos recibe el parámetro `category` correcto | PASSED |
+| Mejor similitud | Respuesta | ¿LLM? |
+|---|---|---|
+| Sin resultados sobre el mínimo de búsqueda | Pide más detalle o reportarlo como incidente | No |
+| Menor que `FAQ_HIGH_CONFIDENCE_THRESHOLD` (0.75 por defecto) | Sintetiza con los candidatos | Sí, 1 vez |
+| Igual o mayor que ese umbral | Devuelve la respuesta almacenada tal cual | No |
+
+**Error que lanza:** `ErrorDeFAQ`.
 
 ---
 
-## Resumen General
+## 7. Manejo de errores
 
-| Agente | Tests unitarios | Tests integración | Estado |
-|---|---|---|---|
-| `classifier_agent` | 7/7 | Cubierto en los 4 tests de integración | ✅ Todo OK |
-| `orchestrator_agent` | 6/6 | Cubierto en los 4 tests de integración | ✅ Todo OK |
-| `recomendation_agent` | 6/6 | Cubierto en los 4 tests de integración | ✅ Todo OK |
-| **Total** | **19/19** | **4/4** | **23/23 PASSED** |
+Los cuatro errores de agente heredan de `ErrorDeAgente` ([service/errors.py](../service/errors.py)),
+que a su vez hereda de `ValueError`, y conservan la causa original.
 
-### Advertencias detectadas (no bloqueantes)
+| Situación | Comportamiento |
+|---|---|
+| Falla el LLM, falta un prompt o el estado es inválido | El agente registra el error y lanza el suyo |
+| Falla una búsqueda RAG dentro de una tool | La tool devuelve un texto de error y el flujo continúa |
+| Falla el registro del incidente | Se escribe en el log; el diagnóstico se entrega igual |
+| Falla la réplica en la base espejo | Advertencia en el log; el incidente queda en la base principal |
 
-1. **`LangChainPendingDeprecationWarning`** en `langgraph/cache/base/__init__.py:8` — El valor por defecto de `allowed_objects` cambiará en una versión futura. Acción recomendada: pasar `allowed_objects='messages'` o `allowed_objects='core'` explícitamente.
+---
 
-2. **`UserWarning`** en `langchain_openai/chat_models/base.py:2381` — El modelo `gpt-4` no soporta la API de Structured Outputs con `method='json_schema'`. LangChain lo sobreescribe automáticamente a `method='function_calling'`. Acción recomendada: cambiar el modelo a `gpt-4o` o superior, o configurar explícitamente `method='function_calling'` en los modelos que usan salida estructurada.
+## 8. Limitaciones conocidas
+
+1. **Un incidente puede quedar sin registrar.** `registrar_incidente` solo se llama si hubo
+   resultados de tools. El prompt pide usarlas, pero nada obliga al modelo: si responde directo en la
+   primera pasada, el flujo termina en `recommendation_done` sin registro. *Pendiente.*
+2. **Un fallo del RAG no se avisa al usuario.** El modelo recibe el texto de error de la tool como si
+   fuera un resultado y puede diagnosticar sin contexto. Que el flujo no se caiga es deliberado; que
+   no se avise, no está resuelto. *Pendiente.*
+
+---
+
+## 9. Pruebas
+
+Ejecutadas el 2026-12-24 con Python 3.13: **197 aprobadas, 0 fallidas, 0 omitidas**.
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+| Archivo | Pruebas | Qué cubre |
+|---|---|---|
+| `tests/unit/test_orchestrator.py` | 16 | Decisión por estado, por FAQ y por LLM |
+| `tests/unit/test_classifier.py` | 10 | Clasificación y reportes sin síntoma |
+| `tests/unit/test_recommendation.py` | 8 | Las dos pasadas y el uso de tools |
+| `tests/unit/test_faq.py` | 5 | Las tres ramas por similitud |
+| `tests/unit/test_graph_routing.py` | 20 | Transiciones y coincidencia entre `bind_tools` y `ToolNode` |
+| `tests/unit/test_registro_incidente.py` | 9 | Registro del incidente completo |
+| `tests/unit/test_replica_espejo.py` | 7 | Réplica en la base espejo |
+| `tests/unit/test_poda_historial.py` | 10 | Ventana de historial |
+| `tests/unit/test_vector_db.py` | 20 | Búsquedas vectoriales |
+| `tests/unit/test_faq_loader.py` | 11 | Carga de `faqs.md` |
+| `tests/unit/test_auth.py` | 19 | Autenticación por tenant |
+| `tests/unit/test_errors.py` | 11 | Traducción de errores |
+| `tests/unit/test_observability.py` | 9 | Métricas |
+| `tests/unit/test_db_pool.py` | 6 | Pool de conexiones |
+| **Subtotal unitarias** | **161** | |
+| `tests/integration/test_full_flow.py` | 6 | Flujo completo con agentes simulados |
+| `tests/integration/test_graph_real_wiring.py` | 5 | Cableado real del grafo |
+| `tests/integration/test_rag_vector_contract.py` | 9 | Contrato entre las tools y la capa de datos |
+| `tests/integration/test_api_security.py` | 16 | Seguridad de la API |
+| **Subtotal integración** | **36** | |
+| **Total** | **197** | |
+
+**Advertencia no bloqueante:** `LangChainPendingDeprecationWarning` en
+`langgraph/cache/base/__init__.py`, por un cambio futuro en el valor por defecto de `allowed_objects`.

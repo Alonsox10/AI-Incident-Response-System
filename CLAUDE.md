@@ -385,7 +385,7 @@ La distinción FAQ vs. clasificador es el punto de mayor ambigüedad del sistema
 
 Los dos umbrales están separados a propósito. Medido contra la base real: las preguntas verbatim del `faqs.md` dan ~100% de similitud, mientras que los parafraseos de un síntoma activo caen en 0.47–0.75. El 0.85 se ubica en la banda vacía entre ambos grupos, así que el pre-chequeo atrapa lo documentado sin robarle casos ambiguos al criterio del LLM. Si cambias el contenido de `faqs.md`, vale volver a medir esa separación.
 
-Al agregar un agente nuevo al grafo: no lo conectes directamente a otro agente de negocio — todo pasa por el orquestador. Actualiza las reglas de routing en `prompt/orquestator.md` (el enrutamiento es dirigido por prompt, no por lógica en `router.py`) y el `Literal` en `schemas/models.py::OrquestatorOutput`.
+Al agregar un agente nuevo al grafo: no lo conectes directamente a otro agente de negocio — todo pasa por el orquestador. Actualiza las reglas de routing en `prompt/orquestator.md` (la decisión del primer turno es dirigida por prompt), la tabla `TRANSICIONES_POR_ESTADO` de `graphs/router.py` si el agente introduce un `current_step` nuevo, y el `Literal` en `schemas/models.py::OrquestatorOutput`.
 
 ### Taxonomía cerrada
 
@@ -421,7 +421,7 @@ nodo síncrono haría que LangGraph lo delegara al threadpool de AnyIO y reintro
 techo de ~40 concurrentes. Para que eso no se cuele en silencio, `medir_nodo` **lanza
 `TypeError` si se le pasa un nodo que no sea `async def`**.
 
-Lo mismo vale para las tools: las ejecuta el `ToolNode`, así que las cuatro son `async`.
+Lo mismo vale para las tools: las ejecuta el `ToolNode`, así que las tres son `async`.
 
 - **Pool único** (`database/db.py`), creado de forma perezosa y abierto por el `lifespan`.
   Nada conecta al importar: por eso el grafo ya se puede importar y testear sin
